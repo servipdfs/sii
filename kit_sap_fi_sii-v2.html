@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kit SAP FI · Auditoría, Dashboard y Cuadre SII</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+
+:root{--bg:#0d1117;--card:#161b22;--line:#262d38;--tx:#e6edf3;--mu:#8b97a6;--ac:#4f9cff;--alta:#ff6b6b;--media:#f5b942;--baja:#4ad295}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 500px at 10% -10%,#16233a,transparent),var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{max-width:960px;margin:0 auto;padding:24px 16px 80px}
+.w h1{margin:0 0 4px;font-size:26px}.sub{color:var(--mu);margin-bottom:18px}
+#subtitle{text-align:center}#subtitle:before,#subtitle:after{content:"*************************";display:block;color:var(--mu);letter-spacing:.08em}
+.tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.w button,.w .chip{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+.w button:hover{border-color:var(--ac)}.w button.on{background:var(--ac);color:#06101f;border-color:var(--ac);font-weight:600}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#7be0c3);transition:width .3s}
+.prog{display:flex;justify-content:space-between;color:var(--mu);margin:6px 0 12px;font-size:13px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.bh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.bh b{flex:1}.tag{font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:9px;border:1px solid}
+.tag.alta{color:var(--alta)}.tag.media{color:var(--media)}.tag.baja{color:var(--baja)}
+.cnt{color:var(--mu);font-size:13px}
+.it{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.it input{margin-top:5px;width:18px;height:18px;accent-color:var(--ac);flex:none}
+.it.done .t{color:var(--mu);text-decoration:line-through}
+.d{color:var(--mu);font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.blk.c .it{display:none}
+.panel{display:none}.panel.on{display:block}
+.w pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font:inherit}
+.w table{width:100%;border-collapse:collapse}.w td,.w th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.w th{color:var(--mu);font-weight:500}.w td:first-child{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ac);white-space:nowrap}
+.note{color:var(--mu);font-size:13px;margin-top:20px}
+@media print{body{background:#fff;color:#000}.tabs,.noprint{display:none}.blk,.w pre{background:#fff;border-color:#bbb}.blk.c .it{display:flex}.panel{display:none!important}.panel.on{display:block!important}#dash.panel.on,#sii.panel.on{display:flex!important}.d,.cnt,.sub{color:#444}.bar{display:none}}
+
+.tblk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}.tblk summary{cursor:pointer;padding:13px 14px;font-weight:600;list-style:none}.tblk summary::-webkit-details-marker{display:none}.tblk summary:before{content:"\25B8\0020 ";color:var(--ac)}.tblk[open] summary:before{content:"\25BE\0020 "}.tc{padding:12px 14px 14px;border-top:1px solid var(--line)}.tc p{margin:8px 0}.tc ol,.tc ul{margin:8px 0;padding-left:22px}.tc li{margin:6px 0}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ac)}
+
+/* ---- Dashboard & SII shared workspace styles ---- */
+#dash.panel.on,#sii.panel.on{display:flex}
+.appwork{--bg:#0b0f17;--panel:#111827;--panel2:#0d1420;--line:#1f2a3a;--txt:#e5e9f0;--mut:#8b98ab;--acc:#e8232a;--acc2:#ff5b5b;--ok:#22c55e;--warn:#f59e0b;--cy:#22d3ee;--vi:#a78bfa}
+#sii.appwork{--acc:#4f9cff;--acc2:#ff6b6b}
+.appwork *{box-sizing:border-box;margin:0;padding:0}
+.appwork{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+.appwork aside{width:255px;min-width:255px;background:var(--panel2);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:11px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.appwork .brand{font-weight:700;font-size:15px;letter-spacing:.5px;padding-bottom:12px;border-bottom:2px solid var(--acc)}
+.appwork .brand span{color:var(--acc)}
+.appwork .slabel{font-size:11px;color:var(--mut);letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+.appwork .sel,.appwork .btn,.appwork .inp{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:#0a101c;color:var(--txt);font-size:13px}
+.appwork .sel,.appwork .btn{cursor:pointer}
+.appwork .btn:hover{border-color:var(--acc)}
+.appwork .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#sii.appwork .btn.primary{color:#06101f}
+.appwork .btn.okbtn{background:#123524;border-color:#22c55e;color:#4ade80;font-weight:600}
+.appwork .btn.okbtn:hover{background:#174730}
+.appwork .nav button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--mut);padding:8px 10px;font-size:13px;border-radius:6px;cursor:pointer;border-left:3px solid transparent}
+.appwork .nav button.on{color:var(--txt);background:#16202f;border-left-color:var(--acc)}
+.appwork main{flex:1;padding:22px 26px;max-width:1550px;min-width:0}
+.appwork header.top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.appwork h1{font-size:22px;letter-spacing:.5px}.appwork h1 span{color:var(--acc)}
+.appwork .sub{color:var(--mut);font-size:13px;margin-top:3px}
+.appwork .upd{font-size:12px;color:var(--mut);text-align:right}.appwork .upd b{color:var(--txt)}
+.appwork .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:18px}
+.appwork .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.appwork .kpi.dark{background:linear-gradient(160deg,#16202f,#0d1420);border-color:#2a3a52}
+.appwork .kpi .v{font-size:21px;font-weight:700;margin:4px 0 2px}
+.appwork .kpi .l{font-size:12px;color:var(--mut)}
+.appwork .kpi .d{font-size:11px;margin-top:6px}
+.appwork .up{color:var(--ok)}.appwork .down{color:var(--acc2)}.appwork .warn{color:var(--warn)}
+.appwork .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:16px}
+.appwork .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;margin-bottom:14px}
+.appwork .card h3{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:10px;letter-spacing:.3px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.appwork table{width:100%;border-collapse:collapse;font-size:12px}
+.appwork th,.appwork td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.appwork th{color:var(--mut);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+.appwork td.r,.appwork th.r{text-align:right}
+.appwork .insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.appwork .ins{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px 14px}
+.appwork .ins .t{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.appwork .ins .v{font-size:17px;font-weight:700;margin:4px 0}
+.appwork .ins .s{font-size:11px;color:var(--mut)}
+.appwork .empty{background:var(--panel);border:1px dashed #33415a;border-radius:10px;padding:34px;text-align:center;color:var(--mut);font-size:13px;line-height:1.7}
+.appwork .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.appwork .b-a{background:#3a0d0f;color:#ff8a8a}
+.appwork .b-m{background:#3a2a07;color:#fbbf24}
+.appwork .b-b{background:#0d2b18;color:#4ade80}
+.appwork .b-i{background:#0f253d;color:#60a5fa}
+.appwork .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:60}
+.appwork .modal.open{display:flex}
+.appwork .mbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;width:580px;max-width:94vw;max-height:88vh;overflow-y:auto}
+.appwork .mbox h2{font-size:16px;margin-bottom:10px}
+.appwork .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.appwork .mrow label{font-size:13px;flex:1}
+.appwork .mrow select{flex:1.3}
+.appwork .hint{font-size:11px;color:var(--mut);margin-top:6px;line-height:1.45}
+.appwork .lgd{display:flex;gap:14px;font-size:11px;color:var(--mut);margin-bottom:8px;flex-wrap:wrap}
+.appwork .lgd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+
+/* SII specific helpers */
+.src-box{background:#0a101c;border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.src-box .st{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600}
+.src-box .sm{font-size:11px;color:var(--mut)}
+.src-box .sbtns{display:flex;gap:6px;margin-top:2px}
+.src-box .sbtns button{flex:1;padding:5px 7px;font-size:11px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .inp{width:230px}
+.toolbar .sel{width:auto;min-width:150px}
+.chkrow{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);cursor:pointer;margin-top:2px}
+.chkrow input{accent-color:var(--acc)}
+.sii-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line);background:#0a101c;color:var(--mut)}
+.sii-pill b{color:var(--txt)}
+tr.row-err td{background:rgba(232,35,42,.06)}
+tr.row-warn td{background:rgba(245,158,11,.06)}
+
+@media print{.appwork aside,.appwork .no-print{display:none}body{background:#fff;color:#000}.appwork main{padding:0}.appwork .card,.appwork .kpi,.appwork .ins{border-color:#ccc;background:#fff;break-inside:avoid}}
+@media(max-width:900px){.appwork aside{position:fixed;z-index:40;transform:translateX(-100%)}body{flex-direction:column}.appwork main{padding:14px}}
+
+
+/* ---- Transacciones SII tab helpers ---- */
+.trx-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 16px}
+.trx-search{flex:1;min-width:220px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit}
+.trx-copy{font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:#0d1420;color:var(--mu);cursor:pointer;margin-left:6px;vertical-align:middle}
+.trx-copy:hover{border-color:var(--ac);color:var(--tx)}
+.trx-sec{margin:22px 0 8px;font-size:16px;color:var(--tx);display:flex;align-items:center;gap:8px}
+.trx-sec span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ac)}
+.trx-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;overflow-x:auto;margin-bottom:14px}
+.trx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:8px}
+.trx-tip{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:10px;padding:11px 13px;font-size:13px}
+.trx-tip b{display:block;margin-bottom:4px;color:var(--tx)}
+.trx-tip p{margin:0;color:var(--mu)}
+
+</style>
+</head>
+<body>
+<div class="w" style="padding-bottom:0">
+<h1>Kit SAP FI · Auditoría, Dashboard y Cuadre SII</h1>
+<div class="sub" id="subtitle">Checklist de auditoría, transacciones, petición al equipo, dashboard financiero, cuadre SII vs SAP (XLS/XLSX/CSV) y manuales. 100% en tu navegador: nada sale de aquí.</div>
+<div class="tabs noprint" id="mainnav">
+<button class="on" data-p="sii">Cuadre SII vs SAP</button><button data-p="trxsii">Transacciones SII</button><button data-p="dash">Dashboard SAP FI</button><button data-p="chk">Checklist</button><button data-p="trx">Transacciones</button><button data-p="req">Petición al equipo</button><button data-p="teo">Manuales y teoría</button>
+</div>
+</div>
+
+<!-- ==================== PANEL SII VS SAP ==================== -->
+<section class="panel on appwork" id="sii">
+<aside>
+<div class="brand">Cuadre <span>SII · SAP</span></div>
+
+<div class="slabel">1. Importar ficheros XLS / CSV</div>
+
+<div class="src-box">
+  <div class="st"><span>SII (AEAT)</span><span id="siiCnt" class="badge b-i">0 reg.</span></div>
+  <div class="sm">Emitidas y/o Recibidas (Sede AEAT)</div>
+  <div class="sbtns">
+    <button class="btn primary" onclick="siiTriggerFile('sii',false)">Cargar XLS</button>
+    <button class="btn" title="Añadir otro libro (ej. Recibidas tras Emitidas)" onclick="siiTriggerFile('sii',true)">+ Añadir</button>
+  </div>
+</div>
+
+<div class="src-box">
+  <div class="st"><span>SAP Libro IVA</span><span id="sapIvaCnt" class="badge b-i">0 reg.</span></div>
+  <div class="sm"><span class="mono">S_ALR_87012357</span> / <span class="mono">BSET</span></div>
+  <div class="sbtns">
+    <button class="btn primary" onclick="siiTriggerFile('sap_iva',false)">Cargar XLS</button>
+    <button class="btn" title="Añadir otro fichero de SAP" onclick="siiTriggerFile('sap_iva',true)">+ Añadir</button>
+  </div>
+</div>
+
+<div class="src-box">
+  <div class="st"><span>SAP Mayor 472/477</span><span id="sapMayCnt" class="badge b-i">0 reg.</span></div>
+  <div class="sm"><span class="mono">FAGLL03</span> / <span class="mono">FBL3N</span> (opcional)</div>
+  <div class="sbtns">
+    <button class="btn" onclick="siiTriggerFile('sap_may',false)">Cargar XLS</button>
+    <button class="btn" onclick="siiTriggerFile('sap_may',true)">+ Añadir</button>
+  </div>
+</div>
+
+<div class="src-box">
+  <div class="st"><span>Monitor SII SAP</span><span id="edocCnt" class="badge b-i">0 reg.</span></div>
+  <div class="sm"><span class="mono">EDOC_COCKPIT</span> (opcional)</div>
+  <div class="sbtns">
+    <button class="btn" onclick="siiTriggerFile('edoc',false)">Cargar XLS</button>
+    <button class="btn" onclick="siiClearOne('edoc')">Limpiar</button>
+  </div>
+</div>
+
+<input type="file" id="siiFileIn" accept=".xls,.xlsx,.csv,.tsv,.txt" style="display:none">
+
+<div class="slabel">2. Reglas de cruce</div>
+<label class="hint" style="margin:0">Tolerancia redondeo (€)</label>
+<select class="sel" id="siiTol" onchange="siiRender()">
+  <option value="0">0,00 € (exacto)</option>
+  <option value="0.02" selected>0,02 € (redondeo céntimos)</option>
+  <option value="0.05">0,05 €</option>
+  <option value="1">1,00 €</option>
+</select>
+<label class="chkrow"><input type="checkbox" id="siiStripZero" checked onchange="siiRender()"> Ignorar ceros a la izq. en nº factura</label>
+<label class="chkrow"><input type="checkbox" id="siiStripSym" onchange="siiRender()"> Ignorar guiones/barras en nº factura</label>
+
+<div class="slabel">3. Acciones</div>
+<button class="btn okbtn" onclick="siiExportXLSX()">Exportar Cuadre (.xlsx)</button>
+<button class="btn" onclick="siiLoadExample()">Cargar ejemplo SII + SAP</button>
+<button class="btn" onclick="siiClearAll()">Vaciar todo el cuadre</button>
+<button class="btn no-print" onclick="window.print()">Imprimir / PDF</button>
+
+<div class="hint">Admite <b>.xls, .xlsx, .csv y .tsv</b> directamente desde la AEAT y SAP (incluyendo exportaciones SAP GUI en formato hoja de cálculo). Todo se procesa en tu navegador.</div>
+</aside>
+
+<main>
+<header class="top">
+  <div>
+    <h1>CONCILIACIÓN <span>SII (AEAT) ↔ SAP FI</span></h1>
+    <div class="sub">Cuadre a tres bandas: Sede Electrónica AEAT ↔ Libro de IVA (<span class="mono">S_ALR_87012357</span>) ↔ Mayor 472/477 (<span class="mono">FAGLL03</span>) + <span class="mono">EDOC_COCKPIT</span></div>
+  </div>
+  <div class="upd">Motor Excel<br><b id="xlsxStatus">Comprobando…</b></div>
+</header>
+<div id="siiView"></div>
+</main>
+<div class="modal" id="siiModal"><div class="mbox" id="siiMbox"></div></div>
+</section>
+
+
+<!-- ==================== PANEL TRANSACCIONES SII ↔ SAP ==================== -->
+<section class="panel w" id="trxsii">
+<div class="trx-tools noprint">
+  <input class="trx-search" id="trxsiiSearch" type="search" placeholder="Filtrar transacción, tabla o campo (ej. RFUMSV00, BSET, XBLNR, 472, EDOC)…">
+  <button onclick="window.print()">Imprimir / PDF</button>
+</div>
+
+<h2 class="trx-sec">1. Transacciones SAP para extraer los mismos datos que el SII <span>Extracción XLS</span></h2>
+<div class="trx-card">
+<table id="trxsiiTbl1">
+  <thead>
+    <tr>
+      <th>Transacción SAP</th>
+      <th>Módulo / Uso</th>
+      <th>Qué datos te da para cuadrar con el SII</th>
+      <th>Filtros / Variante clave</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>S_ALR_87012357 <button class="trx-copy" data-cp="S_ALR_87012357" title="Copiar código">Copiar</button><br><span class="d">Prog. RFUMSV00</span></td>
+      <td><b>Libro de IVA estándar</b><br><span class="d">ECC y S/4HANA</span></td>
+      <td>Base imponible, cuota de IVA, indicador de IVA, fecha contable, fecha documento, nº documento, referencia (<span class="mono">XBLNR</span>) y NIF del cliente/acreedor.</td>
+      <td>Marca <b>"Visualizar lista de partidas individuales"</b>. Añade a la variante ALV el <b>NIF</b> (<span class="mono">STCEG</span>/<span class="mono">STCD1</span>) y <b>Referencia</b> (<span class="mono">XBLNR</span>). Filtra por fecha contable o fecha declaración fiscal (<span class="mono">VATDATE</span>).</td>
+    </tr>
+    <tr>
+      <td>EDOC_COCKPIT <button class="trx-copy" data-cp="EDOC_COCKPIT" title="Copiar código">Copiar</button><br><span class="d">SAP DRC / SII</span></td>
+      <td><b>Monitor eDocument / SII</b></td>
+      <td>Facturas enviadas a la AEAT, período asignado, estado exacto (<i>Aceptado</i>, <i>Aceptado con errores</i>, <i>Rechazado</i>, <i>Pendiente</i>) y código de error AEAT.</td>
+      <td>Filtra por sociedad y rango de fechas. Exporta el listado para cruzarlo en la pestaña <b>Cuadre SII vs SAP</b> y explicar al instante las facturas "Solo en SAP".</td>
+    </tr>
+    <tr>
+      <td>FAGLL03 <button class="trx-copy" data-cp="FAGLL03" title="Copiar código">Copiar</button><br><span class="d">FAGLL03H / FBL3N</span></td>
+      <td><b>Partidas de Mayor</b><br><span class="d">Cuentas 472* y 477*</span></td>
+      <td>Saldo contable real de las cuentas de IVA soportado (472*) y repercutido (477*), con nº documento e indicador de IVA.</td>
+      <td>Imprescindible para el cuadre a tres bandas: detecta <b>asientos manuales directos</b> a cuentas de IVA que no llevan indicador fiscal y no salen ni en <span class="mono">RFUMSV00</span> ni en el SII.</td>
+    </tr>
+    <tr>
+      <td>FBL1N / FBL5N <button class="trx-copy" data-cp="FBL1N" title="Copiar código">Copiar</button></td>
+      <td><b>Acreedores / Deudores</b></td>
+      <td>Detalle de facturas recibidas (<span class="mono">FBL1N</span>) y emitidas (<span class="mono">FBL5N</span>) con referencia, clase de documento, NIF y fechas.</td>
+      <td>Útil para investigar facturas concretas que no cruzan (por ejemplo, si el nº de factura se tecleó con espacios o distinto formato en <i>Referencia</i>).</td>
+    </tr>
+    <tr>
+      <td>SE16N <button class="trx-copy" data-cp="SE16N" title="Copiar código">Copiar</button><br><span class="d">BKPF · BSET · EDOCUMENT</span></td>
+      <td><b>Extracción técnica de tablas</b></td>
+      <td><span class="mono">BKPF</span> da cabecera (<span class="mono">BELNR</span>, <span class="mono">BLDAT</span>, <span class="mono">BUDAT</span>, <span class="mono">XBLNR</span>, <span class="mono">VATDATE</span>) y <span class="mono">BSET</span> el desglose exacto de bases y cuotas (<span class="mono">HWBAS</span>, <span class="mono">HWSTE</span>, <span class="mono">MWSKZ</span>).</td>
+      <td>Alternativa limpia cuando la variante de <span class="mono">S_ALR_87012357</span> exporta subtotales. En S/4HANA el monitor SII se apoya en <span class="mono">EDOCUMENT</span> / <span class="mono">EDOESSII*</span>.</td>
+    </tr>
+    <tr>
+      <td>Run Statutory Reports<br><span class="d">App Fiori · DRC</span></td>
+      <td><b>S/4HANA Cloud / DRC</b></td>
+      <td>Listados oficiales del Modelo 303 y libros registro de IVA con desglose por documento listos para exportar a Excel.</td>
+      <td>Sustituye progresivamente a <span class="mono">S_ALR_87012357</span> en entornos S/4HANA modernos con Document and Reporting Compliance activo.</td>
+    </tr>
+    <tr>
+      <td>FTXP / OB52 <button class="trx-copy" data-cp="FTXP" title="Copiar código">Copiar</button></td>
+      <td><b>Parametrización IVA y Períodos</b></td>
+      <td><span class="mono">FTXP</span> muestra tipos y cuentas asociadas a cada indicador de IVA; <span class="mono">OB52</span> verifica los períodos contables abiertos/cerrados.</td>
+      <td>Úsalo si detectas indicadores de IVA con porcentajes erróneos o contabilizaciones tardías en un período ya liquidado en el SII.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="trx-sec">2. Equivalencia campo a campo (SII AEAT ↔ SAP) <span>Mapeo XLS</span></h2>
+<div class="trx-card">
+<table id="trxsiiTbl2">
+  <thead>
+    <tr>
+      <th>Campo en el SII (AEAT)</th>
+      <th>Campo equivalente en SAP</th>
+      <th>Nombre técnico SAP</th>
+      <th>Qué revisar al exportar a Excel</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>NIF contraparte</td>
+      <td>Nº id.fis. / NIF comunitario</td>
+      <td><span class="mono">STCD1</span> / <span class="mono">STCEG</span></td>
+      <td>SAP suele añadir el prefijo <span class="mono">ES</span> o guiones; el comparador de la pestaña <b>Cuadre SII vs SAP</b> los limpia automáticamente.</td>
+    </tr>
+    <tr>
+      <td>Nº Serie + Nº Factura</td>
+      <td>Referencia de documento</td>
+      <td><span class="mono">XBLNR</span></td>
+      <td>Es la clave de cruce junto al NIF. Activa <i>"Ignorar ceros a la izq."</i> o <i>"Ignorar guiones/barras"</i> si SAP y SII formatean distinto.</td>
+    </tr>
+    <tr>
+      <td>Base Imponible</td>
+      <td>Base imponible en moneda local</td>
+      <td><span class="mono">HWBAS</span></td>
+      <td>Comprueba que los abonos vengan en negativo (si vienen en positivo con columna <span class="mono">SHKZG = H</span>, mapéala en el importador).</td>
+    </tr>
+    <tr>
+      <td>Cuota de IVA</td>
+      <td>Importe de impuesto en ML</td>
+      <td><span class="mono">HWSTE</span></td>
+      <td>Si una factura tiene varias líneas (ej. 21% y 10%), la herramienta suma automáticamente todas las bases y cuotas por factura.</td>
+    </tr>
+    <tr>
+      <td>Tipo impositivo / Régimen</td>
+      <td>Indicador de IVA</td>
+      <td><span class="mono">MWSKZ</span></td>
+      <td>Separa en tu revisión los indicadores de Inversión del Sujeto Pasivo (ISP) y Adquisiciones Intracomunitarias.</td>
+    </tr>
+    <tr>
+      <td>Fecha expedición / Período</td>
+      <td>Fecha doc. / Fecha contab. / Fecha fiscal</td>
+      <td><span class="mono">BLDAT</span> / <span class="mono">BUDAT</span> / <span class="mono">VATDATE</span></td>
+      <td>Filtra <span class="mono">S_ALR_87012357</span> con el mismo criterio de fecha que usa tu envío SII para evitar descuadres de corte de mes.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="trx-sec">3. Los 5 motivos más frecuentes de descuadre <span>Checklist rápido</span></h2>
+<div class="trx-grid">
+  <div class="trx-tip"><b>1. Fecha contable vs. VATDATE</b><p>Facturas contabilizadas a principios del mes siguiente pero enviadas al SII en el período actual (o viceversa).</p></div>
+  <div class="trx-tip"><b>2. Rechazadas en EDOC_COCKPIT</b><p>Aparecen como "Solo en SAP". Corrige el dato maestro (NIF, clave de régimen, país) y reenvía desde el monitor.</p></div>
+  <div class="trx-tip"><b>3. ISP e Intracomunitarias</b><p>En SAP (<span class="mono">RFUMSV00</span>) salen desdobladas en línea positiva y negativa; en el SII figuran en Recibidas con autorrepercusión.</p></div>
+  <div class="trx-tip"><b>4. Signo de abonos / rectificativas</b><p>Si una variante exporta abonos en positivo con indicador <span class="mono">H</span>, mapea la columna Debe/Haber (<span class="mono">SHKZG</span>) al cargar el XLS.</p></div>
+  <div class="trx-tip"><b>5. Asientos manuales en 472 / 477</b><p>Si SII = SAP IVA pero difiere del Mayor (<span class="mono">FAGLL03</span>), revisa apuntes directos sin indicador de IVA (prorratas, liquidaciones).</p></div>
+</div>
+
+<div class="note">Pulsa <b>Copiar</b> junto a cualquier transacción para pegarla directamente en la barra de comandos de SAP GUI.</div>
+</section>
+
+<!-- ==================== PANEL CHECKLIST ==================== -->
+<section class="panel w" id="chk">
+<div class="bar"><i id="pb"></i></div><div class="prog"><span id="pt"></span><span><a href="#" id="rs" style="color:var(--mu)">reiniciar</a></span></div>
+<div class="tabs noprint" id="flt">
+<button class="on" data-f="all">Todo</button><button data-f="alta">Riesgo alto</button><button data-f="media">Medio</button><button data-f="baja">Bajo</button><button data-f="pend">Solo pendientes</button><button id="pr">Imprimir / PDF</button>
+</div>
+<div id="list"></div>
+<div class="note">Nóminas, proyectos y seguros dependen de la configuración de vuestro SAP: confirma esas transacciones con el equipo. Algunas transacciones cambian entre ECC y S/4HANA.</div>
+</section>
+
+<!-- ==================== PANEL TRANSACCIONES ==================== -->
+<section class="panel w" id="trx"><table>
+<tr><th colspan="2">SII e Impuestos (IVA / AEAT)</th></tr>
+<tr><td>S_ALR_87012357</td><td>Libro de IVA estándar (prog. RFUMSV00): bases, cuotas, NIF y referencia para cuadrar con SII</td></tr>
+<tr><td>EDOC_COCKPIT</td><td>Monitor eDocument / SII (SAP DRC): estado de envíos a la AEAT (Aceptado, Rechazado, Pendiente)</td></tr>
+<tr><td>FAGLL03 / FBL3N</td><td>Partidas de mayor cuentas 472* y 477*: detecta asientos manuales sin indicador de IVA</td></tr>
+<tr><td>SE16N (BKPF / BSET)</td><td>Extracción directa de cabeceras y desglose de impuestos cuando RFUMSV00 tiene subtotales</td></tr>
+<tr><td>OB52 / FTXP</td><td>Apertura/cierre de períodos fiscales y tabla de indicadores de IVA</td></tr>
+<tr><th colspan="2">Asientos contables</th></tr>
+<tr><td>FB50</td><td>Asiento de cuenta de mayor</td></tr><tr><td>FB01 / F-02</td><td>Contabilización general</td></tr><tr><td>FB60 / FB70</td><td>Factura de acreedor / deudor</td></tr><tr><td>FB65</td><td>Abono de acreedor</td></tr><tr><td>F-90</td><td>Contabilizar activos</td></tr>
+<tr><th colspan="2">Consulta y modificación</th></tr>
+<tr><td>FB03 / FB02</td><td>Visualizar / modificar documento</td></tr><tr><td>FBL1N / FBL3N / FBL5N</td><td>Partidas individuales de acreedor / mayor / deudor</td></tr><tr><td>FS10N</td><td>Saldos de cuentas de mayor</td></tr><tr><td>FK10N</td><td>Saldos de acreedores</td></tr>
+<tr><th colspan="2">Pagos y compensaciones</th></tr>
+<tr><td>F-28 / F-53</td><td>Cobro entrante / pago saliente</td></tr><tr><td>F110</td><td>Programa de pagos automático</td></tr><tr><td>F-44 / F-32</td><td>Compensar acreedor / deudor</td></tr><tr><td>FB05</td><td>Compensación</td></tr>
+<tr><th colspan="2">Anulaciones</th></tr>
+<tr><td>FB08</td><td>Anular documento</td></tr><tr><td>FBR2</td><td>Reverso de asiento</td></tr><tr><td>FBRA</td><td>Anular compensación</td></tr><tr><td>F.80</td><td>Anulación masiva</td></tr>
+<tr><th colspan="2">Maestros</th></tr>
+<tr><td>FS01 / FS02 / FS03</td><td>Cuenta de mayor</td></tr><tr><td>FK01 y FD01</td><td>Crear acreedor y deudor</td></tr>
+</table>
+<div class="note">Lista básica. Las transacciones de cada punto de auditoría están en la pestaña Checklist.</div></section>
+
+<!-- ==================== PANEL PETICIÓN AL EQUIPO ==================== -->
+<section class="panel w" id="req">
+<button id="cp" class="noprint">Copiar mensaje</button>
+<pre id="rq">Hola equipo. Para ponerme al día cuanto antes, ¿me podéis preparar lo siguiente? Cuando podáis esta semana, y avisadme de lo que no exista o esté pendiente.
+
+PRIORIDAD ALTA
+1. Los tres últimos cierres mensuales con sus conciliaciones (bancos, clientes, proveedores, intercompany) y el estado de cada una: hecha, pendiente, con diferencias.
+2. Listado de partidas abiertas antiguas (acreedores, deudores y cuentas de mayor) por antigüedad, con las de más de 90 días y las de ejercicios anteriores destacadas.
+3. Calendario de vencimientos de impuestos, nóminas y Seguridad Social, con lo presentado y pagado en los últimos 12 meses (IVA, retenciones/IRPF, 347/349, SII si aplica, TC1/TC2) y justificantes.
+4. Cualquier requerimiento, sanción, aplazamiento o inspección abierta con Hacienda o la Seguridad Social.
+5. Resumen de nóminas de los últimos 3 meses (bruto, SS, IRPF) cuadrado con contabilidad.
+6. Calendario de pagos a proveedores: pagos pendientes, vencidos y propuestas de pago de las últimas semanas, con quién las aprobó.
+7. Listado de usuarios y roles con acceso a finanzas en SAP, y quién puede crear proveedores, contabilizar pagos y modificar datos bancarios.
+
+PRIORIDAD MEDIA
+8. Informe de impagados y gestión de cobro: cartera vencida, provisiones de insolvencias y reclamaciones en curso.
+9. Saldos de tesorería por banco y cuenta, con pólizas, préstamos y vencimientos de deuda.
+10. Proyectos activos: estructura WBS, presupuesto frente a real, y órdenes de compra abiertas (pendientes de recibir o facturar).
+11. Presupuesto del ejercicio y último reporting enviado a dirección o al cliente.
+12. Cierre del último ejercicio: cuentas anuales, informe de auditoría si lo hay, y ajustes pendientes.
+
+PRIORIDAD BAJA
+13. Registro de activos fijos y cálculo de amortizaciones del último cierre.
+14. Pólizas de seguros vigentes, con vencimientos y primas.
+15. Información estadística enviada al INE u otros organismos, y los plazos que quedan.
+16. Manuales o notas de procedimiento de cierre, y una lista de lo que está pendiente o roto según vosotros.
+
+Gracias. Con esto me organizo las primeras reuniones con cada uno.</pre></section>
+
+<!-- ==================== PANEL DASHBOARD SAP FI ==================== -->
+<section class="panel appwork" id="dash">
+<aside>
+<div class="brand">Panel <span>Financiero</span> · SAP FI</div>
+<div class="slabel">Vistas</div>
+<div class="nav" id="nav"></div>
+<div class="slabel">Datos</div>
+<select class="sel" id="dsSel"></select>
+<input type="file" id="fileIn" accept=".xls,.xlsx,.csv,.tsv,.txt" style="display:none">
+<button class="btn primary" onclick="document.getElementById('fileIn').click()">Cargar XLS / XLSX / CSV</button>
+<button class="btn" onclick="loadExample()">Datos de ejemplo</button>
+<button class="btn" onclick="clearDataset()">Quitar datos de la vista</button>
+<div class="slabel">Filtros</div>
+<label class="hint" style="margin:0">Año</label><select class="sel" id="fYear" onchange="render()"></select>
+<label class="hint" style="margin:0">Mes</label><select class="sel" id="fMonth" onchange="render()"></select>
+<button class="btn" onclick="clearFilters()">Limpiar filtros</button>
+<div style="flex:1"></div>
+<button class="btn no-print" onclick="window.print()">Imprimir / PDF</button>
+<div class="hint">Admite archivos <b>.xls, .xlsx, .csv y .tsv</b> directamente exportados de SAP o Excel. Separador ; , o tabulador. Decimales con coma o punto.</div>
+</aside>
+<main>
+<header class="top">
+<div><h1>DASHBOARD <span>FINANCIERO</span> SAP FI</h1><div class="sub">Mayor, acreedores, deudores, proyectos y nóminas · 100% en tu navegador, nada sale de aquí</div></div>
+<div class="upd">Actualizado al<br><b id="updDate">—</b></div>
+</header>
+<div id="view"></div>
+</main>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+</section>
+
+<!-- ==================== PANEL MANUALES Y TEORÍA ==================== -->
+<section class="panel w" id="teo">
+<details class="tblk" open><summary>Cómo cuadrar el SII con SAP en este kit</summary>
+<div class="tc">
+<p>En la pestaña <b>Cuadre SII vs SAP</b> puedes importar directamente los ficheros <b>.xls, .xlsx o .csv</b> sin convertirlos:</p>
+<ol>
+<li><b>Descarga del SII (Sede Electrónica AEAT):</b> Consulta de facturas informadas (Emitidas y/o Recibidas) → Exportar a Excel/CSV. Cárgala en <b>SII (AEAT)</b>. Si tienes Emitidas y Recibidas en archivos distintos, carga uno con <b>Cargar XLS</b> y el segundo con <b>+ Añadir</b>.</li>
+<li><b>Descarga de SAP Libro de IVA (<span class="mono">S_ALR_87012357</span> / <span class="mono">RFUMSV00</span>):</b> Marca <i>Visualizar lista de partidas individuales</i>, asegúrate de que tu variante ALV muestre <b>NIF</b>, <b>Referencia (XBLNR)</b>, <b>Indicador IVA</b>, <b>Base imponible</b> y <b>Cuota IVA</b>, y exporta a Hoja de cálculo (.xls/.xlsx).</li>
+<li><b>Descarga de SAP Mayor (<span class="mono">FAGLL03</span> / <span class="mono">FBL3N</span>) [Opcional]:</b> Filtra por cuentas <b>472*</b> y <b>477*</b> del mismo período para cuadrar a tres bandas y detectar asientos manuales sin indicador fiscal.</li>
+<li><b>Descarga de <span class="mono">EDOC_COCKPIT</span> [Opcional]:</b> Exporta el monitor SII para ver al instante si las facturas "Solo en SAP" están <i>Rechazadas</i> o <i>Pendientes</i> de envío.</li>
+</ol>
+<p>El motor normaliza automáticamente el <b>NIF</b> (elimina prefijo ES, espacios y guiones) y el <b>Nº de factura</b>, agrupa facturas con múltiples tipos de IVA (equivalente a <span class="mono">SUMAR.SI.CONJUNTO</span>) y permite exportar el resultado completo en <b>.xlsx</b>.</p>
+</div></details>
+
+<details class="tblk"><summary>Cómo usar el resto del kit</summary>
+<div class="tc">
+<p><b>Checklist.</b> Marca cada punto revisado: el progreso se guarda solo en este navegador (localStorage), en este dispositivo. Filtra por riesgo o por pendientes, pliega los bloques pulsando su título, imprime o guarda en PDF con el botón, y «reiniciar» borra todo el progreso.</p>
+<p><b>Dashboard SAP FI.</b> Viene con datos de ejemplo ya cargados en las 6 vistas. Para tus datos: exporta el informe de SAP como XLS, XLSX o CSV, elige la vista en «Datos» (panel izquierdo), pulsa «Cargar XLS / XLSX / CSV» y confirma el mapeo de columnas.</p>
+<p><b>Transacciones y Petición al equipo.</b> La lista de transacciones es de referencia rápida. La petición al equipo tiene botón de copiar para pegarla en un correo o en WhatsApp.</p>
+</div></details>
+
+<details class="tblk"><summary>Qué informe exportar de SAP para cada vista del dashboard</summary>
+<div class="tc"><table>
+<tr><th>Vista</th><th>Informe SAP</th><th>Columnas mínimas</th></tr>
+<tr><td>Cuadre SII vs SAP</td><td>S_ALR_87012357 + EDOC_COCKPIT + FAGLL03 (472/477)</td><td>NIF, Referencia/Nº Factura, Base imponible, Cuota IVA, Indicador IVA</td></tr>
+<tr><td>Mayor y movimientos</td><td>FAGLL03 / FBL3N (o S_ALR_87012287)</td><td>Fecha, cuenta, Debe, Haber, texto</td></tr>
+<tr><td>Acreedores</td><td>FBL1N (partidas abiertas de proveedores)</td><td>Proveedor, documento, fecha de vencimiento, importe, pagada</td></tr>
+<tr><td>Deudores e impagos</td><td>FBL5N (partidas abiertas de clientes)</td><td>Cliente, documento, vencimiento, importe, cobrada</td></tr>
+<tr><td>Proyectos</td><td>S_ALR_87013558 / CJI3 (presupuesto vs real por WBS)</td><td>Proyecto / WBS, presupuesto, real</td></tr>
+<tr><td>Nóminas y SS</td><td>Resumen de costes de personal por mes</td><td>Mes, bruto, SS empresa, IRPF, neto</td></tr>
+</table>
+<p>Cómo exportar: en casi cualquier transacción, con el botón de exportar o con <b>Lista → Exportar → Hoja de cálculo</b>. Puedes cargarlo directamente en <b>.xls, .xlsx o .csv</b>. Si el informe trae filas de totales o subtotales de SAP, bórralas o revisa que no dupliquen importes.</p>
+</div></details>
+
+<details class="tblk"><summary>Conectar SAP con Excel y Python</summary>
+<div class="tc">
+<ol>
+<li><b>Exportar desde SAP a Excel</b> (el más fácil, sin programar). En casi cualquier transacción (S_ALR_87012357, FAGLL03, FBL1N, FBL5N...) se exporta con el botón de exportar o con Lista → Exportar → Hoja de cálculo.</li>
+<li><b>Automatizar SAP GUI con Python</b> (SAP GUI Scripting). Se activa en SAP GUI: Opciones → Accesibilidad y scripting → Activar scripting. Después Python (librería pywin32) controla SAP como si fueras tú.</li>
+<li><b>Conexión directa por RFC</b> (librería pyrfc y el SAP NetWeaver RFC SDK). Es lo más potente, pero necesita usuario técnico y autorización de IT.</li>
+</ol>
+</div></details>
+
+<details class="tblk"><summary>Qué pedir el primer día (por orden de riesgo)</summary>
+<div class="tc">
+<ol>
+<li><b>Fechas y obligaciones inminentes.</b> Calendario de los próximos 30 días: nóminas, TC1/RLC y SS, modelos 111, 115, 303, SII, pagos a proveedores, vencimientos de préstamos.</li>
+<li><b>Tesorería.</b> Saldos de todos los bancos y extractos al día; pagos pendientes de aprobar y remesados no ejecutados.</li>
+<li><b>Impagos y facturas.</b> Clientes con saldo vencido (aging) y reclamaciones en curso; facturas de proveedores pendientes de contabilizar.</li>
+<li><b>Último cierre.</b> Cierre mensual más reciente: balance de sumas y saldos, conciliaciones bancarias y partidas abiertas.</li>
+<li><b>Proyectos.</b> Proyectos activos con WBS, presupuesto, coste real y órdenes de compra abiertas.</li>
+<li><b>Equipo, accesos y sistema.</b> Organigrama del equipo, roles en SAP y versión (ECC o S/4HANA).</li>
+<li><b>Pendientes heredados.</b> Inspecciones, requerimientos de Hacienda/SS, auditorías, litigios, seguros e INE.</li>
+</ol>
+</div></details>
+
+<details class="tblk"><summary>Recursos y manual oficial</summary>
+<div class="tc">
+<p>Manual oficial de SAP FI en español: los cursos <b>TFIN50/TFIN52</b>.</p>
+<p>Algunas transacciones cambian entre ECC y S/4HANA (por ejemplo FD32 → UKM_BP, F.05 → FAGL_FCV, S_ALR_87012357 → Run Statutory Reports en S/4HANA Cloud).</p>
+</div></details>
+</section>
+
+<script>
+/* ==================== UTILIDADES COMPARTIDAS (LECTOR XLS/XLSX/CSV) ==================== */
+window.SAPKit = (function(){
+  "use strict";
+  function num(v){
+    if(typeof v==="number")return isNaN(v)?NaN:v;
+    if(v==null)return NaN;
+    let s=String(v).trim().replace(/[€$\s]/g,"");
+    if(!s)return NaN;
+    let neg=false;
+    if(s.endsWith("-")){neg=true;s=s.slice(0,-1)}
+    else if(s.startsWith("(")&&s.endsWith(")")){neg=true;s=s.slice(1,-1)}
+    const ic=s.lastIndexOf(","),ip=s.lastIndexOf(".");
+    if(ic>-1&&ip>-1){if(ic>ip){s=s.replace(/\./g,"").replace(",",".")}else{s=s.replace(/,/g,"")}}
+    else if(ic>-1){const dec=s.length-ic-1;if((s.match(/,/g)||[]).length>1||dec===3){s=s.replace(/,/g,"")}else{s=s.replace(",",".")}}
+    else if(ip>-1){const dec=s.length-ip-1;if((s.match(/\./g)||[]).length>1||dec===3){s=s.replace(/\./g,"")}}
+    const n=parseFloat(s);
+    return isNaN(n)?NaN:(neg?-Math.abs(n):n);
+  }
+  function fdate(v){
+    if(!v)return null;
+    if(v instanceof Date&&!isNaN(v))return v;
+    if(typeof v==="number"&&v>20000&&v<80000){return new Date(Math.round((v-25569)*86400*1000))}
+    let s=String(v).trim(),m;
+    if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1])}
+    if(m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/)){return new Date(+m[1],+m[2]-1,+m[3])}
+    if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/)){return new Date(+m[1],+m[2]-1,+m[3])}
+    return null;
+  }
+  function parseCSVText(text){
+    text=text.replace(/^\uFEFF/,"");
+    // Detectar si es un .xls exportado por SAP como tabla HTML
+    if(/<table[\s>]/i.test(text.slice(0,4000))){
+      const doc=new DOMParser().parseFromString(text,"text/html");
+      const trs=[...doc.querySelectorAll("tr")].map(tr=>[...tr.querySelectorAll("th,td")].map(c=>c.textContent.trim()));
+      const nonEmpty=trs.filter(r=>r.some(c=>c!==""));
+      if(nonEmpty.length){
+        const hi=findHeaderRow(nonEmpty);
+        return buildTable(nonEmpty[hi],nonEmpty.slice(hi+1));
+      }
+    }
+    const first=text.slice(0,3000);
+    const counts={";":0,",":0,"\t":0};
+    for(const c of first.replace(/"[^"]*"/g,"")){if(c in counts)counts[c]++}
+    const delim=counts["\t"]>=counts[";"]&&counts["\t"]>=counts[","]?"\t":(counts[";"]>=counts[","]?";":",");
+    const rows=[];let row=[],cur="",q=false;
+    for(let i=0;i<text.length;i++){const c=text[i];
+      if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+      else if(c==='"')q=true;
+      else if(c===delim){row.push(cur);cur=""}
+      else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cur);cur="";if(row.length>1||row[0]!=="")rows.push(row);row=[]}
+      else cur+=c}
+    if(cur!==""||row.length){row.push(cur);rows.push(row)}
+    const nonEmpty=rows.filter(r=>r.some(c=>String(c).trim()!==""));
+    if(!nonEmpty.length)return{head:[],rows:[]};
+    const hi=findHeaderRow(nonEmpty);
+    return buildTable(nonEmpty[hi],nonEmpty.slice(hi+1));
+  }
+  function findHeaderRow(matrix){
+    // Busca la primera fila con al menos 3 celdas con texto (salta títulos de cabecera de SAP/AEAT)
+    for(let i=0;i<Math.min(matrix.length,15);i++){
+      const filled=matrix[i].filter(c=>c!=null&&String(c).trim()!=="").length;
+      if(filled>=3)return i;
+    }
+    return 0;
+  }
+  function buildTable(headRow,dataRows){
+    const seen={};
+    const head=headRow.map((h,i)=>{
+      let name=String(h==null?"":h).trim()||("Col_"+(i+1));
+      if(seen[name]){seen[name]++;name=name+" ("+seen[name]+")"}else seen[name]=1;
+      return name;
+    });
+    const rows=dataRows
+      .filter(r=>r.some(c=>c!=null&&String(c).trim()!==""))
+      .map(r=>{const o={};head.forEach((h,i)=>o[h]=r[i]==null?"":r[i]);return o});
+    return{head,rows};
+  }
+  function readTabularFile(file,cb){
+    const ext=(file.name.split(".").pop()||"").toLowerCase();
+    const isExcel=(ext==="xls"||ext==="xlsx"||ext==="xlsm"||ext==="xlsb"||ext==="ods");
+    if(isExcel && typeof XLSX!=="undefined"){
+      const rd=new FileReader();
+      rd.onload=ev=>{
+        try{
+          const wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array",cellDates:true});
+          const sheets=wb.SheetNames.map(name=>{
+            const ws=wb.Sheets[name];
+            const mat=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
+            const nonEmpty=mat.filter(r=>r.some(c=>c!=null&&String(c).trim()!==""));
+            if(!nonEmpty.length)return{name,head:[],rows:[]};
+            const hi=findHeaderRow(nonEmpty);
+            const tbl=buildTable(nonEmpty[hi],nonEmpty.slice(hi+1));
+            return{name,head:tbl.head,rows:tbl.rows};
+          }).filter(s=>s.rows.length>0);
+          if(!sheets.length){alert("El archivo Excel no contiene filas con datos.");return}
+          cb({sheets,active:0,fileName:file.name});
+        }catch(err){
+          // Fallback: algunos .xls de SAP son texto TSV/HTML
+          const rd2=new FileReader();
+          rd2.onload=e2=>{const tbl=parseCSVText(e2.target.result);cb({sheets:[{name:"Datos",head:tbl.head,rows:tbl.rows}],active:0,fileName:file.name})};
+          rd2.readAsText(file,"ISO-8859-1");
+        }
+      };
+      rd.readAsArrayBuffer(file);
+    }else{
+      if(isExcel && typeof XLSX==="undefined"){
+        alert("No se pudo cargar la librería SheetJS (sin conexión a internet). Guarda el Excel como CSV (.csv) e impórtalo de nuevo.");
+        return;
+      }
+      const rd=new FileReader();
+      rd.onload=ev=>{
+        const tbl=parseCSVText(ev.target.result);
+        cb({sheets:[{name:"Datos",head:tbl.head,rows:tbl.rows}],active:0,fileName:file.name});
+      };
+      rd.readAsText(file,"UTF-8");
+    }
+  }
+  return{num,fdate,readTabularFile,parseCSVText};
+})();
+
+/* ==================== NAVEGACIÓN PRINCIPAL ==================== */
+document.querySelectorAll('#mainnav button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('#mainnav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));
+ window.scrollTo(0,0);
+}));
+
+/* ==================== CHECKLIST ==================== */
+(function(){
+const D=[{"id": "nominas", "name": "Nóminas, SS e IRPF", "risk": "alta", "items": [{"id": "nominas-1", "t": "Contabilización de la nómina cuadra con el mayor", "d": "PCP0 / PC00_M99_CIPE; cuentas 640, 642, 465, 476, 4751"}, {"id": "nominas-2", "t": "Cuadre de salarios brutos con TC1/TC2 y RED", "d": "Seguridad Social: cotizaciones del último año contra el mayor"}, {"id": "nominas-3", "t": "Modelos 111 y 190 presentados y conciliados con el mayor", "d": "IRPF retenido: cuenta 4751 contra modelo 111 trimestral"}, {"id": "nominas-4", "t": "Deudas, aplazamientos o recargos con TGSS y AEAT", "d": "Certificados de estar al corriente; consulta el expediente"}, {"id": "nominas-5", "t": "Finiquitos, bajas y pagas extra provisionadas", "d": "Provisión de vacaciones y pagas: cuenta 465 / 140 según plan"}, {"id": "nominas-6", "t": "Acceso a nóminas restringido y separado de quien paga", "d": "PA03, PC_PAYRESULT; roles de HCM"}]}, {"id": "impuestos", "name": "Impuestos (IVA, SII, 347/349, retenciones)", "risk": "alta", "items": [{"id": "i0", "t": "Conciliación SII (AEAT) cuadrada con Libro de IVA y Mayor 472/477", "d": "S_ALR_87012357 + EDOC_COCKPIT + FAGLL03 (usar pestaña Cuadre SII vs SAP)"}, {"id": "i1", "t": "Liquidación de IVA cuadra con la contabilidad", "d": "S_ALR_87012357 (RFUMSV00)"}, {"id": "i2", "t": "Libros registro de IVA reconciliados con los auxiliares", "d": "S_ALR_87012357"}, {"id": "i3", "t": "Modelos informativos 347 y 349 conciliados", "d": "Datos fiscales de terceros: FK02 / FD02"}, {"id": "i4", "t": "Retenciones de IRPF reconciliadas (modelos 111 y 115)", "d": "S_P00_07000134"}, {"id": "i5", "t": "Período fiscal cerrado tras cada liquidación", "d": "OB52"}]}, {"id": "acreedores", "name": "Acreedores y pagos", "risk": "alta", "items": [{"id": "a1", "t": "Antigüedad de saldos sin vencidos injustificados", "d": "S_ALR_87012078 / FBL1N"}, {"id": "a2", "t": "Propuestas de pago automático sin errores", "d": "F110: log y lista de excepciones"}, {"id": "a3", "t": "Retenciones practicadas correctamente", "d": "Informe de retenciones S_P00_07000134"}, {"id": "a4", "t": "Facturas recibidas pendientes de contabilizar", "d": "MIR6 / MIR4"}, {"id": "a5", "t": "Confirmaciones de saldo con acreedores principales", "d": "F.18 (circularización)"}]}, {"id": "accesos", "name": "Accesos y segregación de funciones", "risk": "alta", "items": [{"id": "s1", "t": "Sin perfiles críticos asignados en productivo", "d": "SU01 / PFCG; revisar SAP_ALL"}, {"id": "s2", "t": "Segregación de funciones revisada", "d": "Quien crea el acreedor no puede pagarlo"}, {"id": "s3", "t": "Accesos de bajas de personal revocados", "d": "SU01: bloqueo y fechas de validez"}, {"id": "s4", "t": "Registro de cambios en tablas críticas activo", "d": "SCU3 / parámetro rec/client"}]}, {"id": "mayor", "name": "Libro mayor y cierres", "risk": "media", "items": [{"id": "g1", "t": "El mayor cuadra con los libros auxiliares", "d": "FS10N contra FBL1N / FBL3N / FBL5N"}, {"id": "g2", "t": "Partidas abiertas antiguas revisadas y justificadas", "d": "FBL3N por fecha de vencimiento"}, {"id": "g3", "t": "Cuentas puente y transitorias a cero o justificadas", "d": "FBL3N en cuentas de compensación"}, {"id": "g4", "t": "Documentos aparcados y preliminares regularizados", "d": "FBV0 / FBV2"}, {"id": "g5", "t": "Moneda extranjera valorada a tipo de cierre", "d": "FAGL_FCV (F.05 en ECC)"}]}, {"id": "deudores", "name": "Deudores y cobros", "risk": "media", "items": [{"id": "d1", "t": "Antigüedad de saldos de clientes revisada", "d": "S_ALR_87012178 / FBL5N"}, {"id": "d2", "t": "Provisión de dudoso cobro actualizada", "d": "FBL5N por antigüedad; dotación según política"}, {"id": "d3", "t": "Conciliación bancaria al día", "d": "FF67 / FEBAN (extractos electrónicos)"}, {"id": "d4", "t": "Límites de crédito de clientes vigentes", "d": "FD32 (UKM_BP en S/4HANA)"}, {"id": "d5", "t": "Anticipos y efectos correctamente registrados", "d": "F-29 / F-36"}]}, {"id": "impagos", "name": "Impagos", "risk": "media", "items": [{"id": "impagos-1", "t": "Antigüedad de deudores y facturas vencidas sin gestión", "d": "FBL5N, S_ALR_87012178"}, {"id": "impagos-2", "t": "Provisión por insolvencias (cuenta 490) justificada", "d": "Criterio documentado y soporte por cliente"}, {"id": "impagos-3", "t": "Proceso de reclamación activo y con histórico", "d": "F150 (reclamaciones), historial por cliente"}, {"id": "impagos-4", "t": "Límites de crédito y bloqueos de clientes", "d": "FD32; clientes grandes sin límite o con exceso"}]}, {"id": "proyectos", "name": "Proyectos, WBS y órdenes de compra", "risk": "media", "items": [{"id": "proyectos-1", "t": "Estructura WBS completa y sin proyectos abiertos obsoletos", "d": "CJ20N, CN41; estado de sistema de cada elemento"}, {"id": "proyectos-2", "t": "Presupuesto aprobado frente a coste real por proyecto", "d": "CJ20N (presupuesto), CJI3 (partidas reales)"}, {"id": "proyectos-3", "t": "Proyectos con coste sin presupuesto o con desviación alta", "d": "S_ALR_87013532; lista de desvíos por WBS"}, {"id": "proyectos-4", "t": "Órdenes de compra abiertas y sin entrada de mercancías", "d": "ME2N, ME2J; antigüedad y proveedor"}, {"id": "proyectos-5", "t": "Cuenta puente GR/IR sin compensar", "d": "MB5S, MR11; saldos antiguos"}, {"id": "proyectos-6", "t": "Liquidación de proyectos terminados a activo o gasto", "d": "CJ88, CJ8G; proyectos cerrados sin liquidar"}]}, {"id": "maestros", "name": "Datos maestros", "risk": "media", "items": [{"id": "m1", "t": "Plan de cuentas sin cuentas obsoletas ni duplicadas", "d": "Revisa altas, bloqueos y borrado: FS00 / FS10N"}, {"id": "m2", "t": "Maestro de acreedores sin duplicados y con NIF completo", "d": "FK03 / XK03; lista de duplicados S_ALR_87012086"}, {"id": "m3", "t": "Maestro de deudores sin duplicados y condiciones de pago correctas", "d": "FD03 / XD03"}, {"id": "m4", "t": "Cuentas bancarias propias bien parametrizadas", "d": "FI12 (FI12_HBANK en S/4HANA)"}, {"id": "m5", "t": "Centros de coste y de beneficio asignados y vigentes", "d": "KS03 / KE53"}, {"id": "m6", "t": "Estructura de balance y PyG coherente con el reporting", "d": "Versión de estados financieros: OB58"}, {"id": "item-mx2b5naxcnl8", "t": "Cómo detectar ocultaciones o duplicidades", "d": ""}]}, {"id": "parametrizacion", "name": "Parametrización", "risk": "baja", "items": [{"id": "p1", "t": "Sociedad, ejercicio fiscal y variantes correctas", "d": "OBY6 / OB29"}, {"id": "p2", "t": "Solo abiertos los períodos contables necesarios", "d": "OB52"}, {"id": "p3", "t": "Clases de documento y rangos de numeración sin saltos", "d": "OBA7 / FBN1"}, {"id": "p4", "t": "Determinación automática de cuentas revisada", "d": "OBYC / OB40"}, {"id": "p5", "t": "Esquema de IVA e indicadores de impuestos vigentes", "d": "FTXP / OBCN"}, {"id": "p6", "t": "Monedas y tipos de cambio al día", "d": "OB08 / OBBS"}]}, {"id": "activos", "name": "Activos fijos", "risk": "baja", "items": [{"id": "f1", "t": "Inventario físico conciliado con el maestro de activos", "d": "AR31 / lista de inventario"}, {"id": "f2", "t": "Amortizaciones del período ejecutadas y revisadas", "d": "AFAB; recálculo AFAR"}, {"id": "f3", "t": "Altas y bajas de activos documentadas", "d": "ABZON / ABAVN; consulta AW01N"}, {"id": "f4", "t": "Activos en curso liquidados cuando procede", "d": "AIAB / AIBU"}, {"id": "f5", "t": "Sublibro de activos cuadra con el mayor", "d": "ABST2 / AR02"}]}, {"id": "seguros", "name": "Seguros", "risk": "baja", "items": [{"id": "seguros-1", "t": "Pólizas vigentes frente a lo contabilizado", "d": "Listado de pólizas contra FAGLL03 de seguros (625)"}, {"id": "seguros-2", "t": "Primas pagadas por adelantado periodificadas", "d": "FBS1 / periodificaciones y su reversión"}, {"id": "seguros-3", "t": "Vencimientos próximos y renovaciones sin gestionar", "d": "Calendario de pólizas; responsable asignado"}]}, {"id": "ine", "name": "Estadísticas INE", "risk": "baja", "items": [{"id": "ine-1", "t": "Encuestas estadísticas del INE pendientes o requeridas", "d": "Revisa correspondencia y plazos con el equipo financiero"}, {"id": "ine-2", "t": "Cifras declaradas coinciden con la contabilidad", "d": "Contrasta con FS10N y el reporting interno"}, {"id": "ine-3", "t": "Responsable y proceso documentados para el siguiente envío", "d": "Quién prepara, quién revisa y de dónde salen los datos"}]}];
+const K='sapfi-audit-v1';let S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+let F='all';const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+function render(){
+ let tot=0,done=0,h='';
+ D.forEach(b=>{b.items.forEach(i=>{tot++;if(S[i.id])done++});
+  if(['alta','media','baja'].includes(F)&&b.risk!==F)return;
+  const its=b.items.filter(i=>F!=='pend'||!S[i.id]);if(!its.length)return;
+  const bd=b.items.filter(i=>S[i.id]).length,c=S['c_'+b.id]?' c':'';
+  h+=`<div class="blk${c}"><div class="bh" data-b="${b.id}"><span class="tag ${b.risk}">${b.risk}</span><b>${esc(b.name)}</b><span class="cnt">${bd}/${b.items.length}</span></div>`+
+  its.map(i=>`<label class="it${S[i.id]?' done':''}"><input type="checkbox" data-i="${i.id}"${S[i.id]?' checked':''}><span><span class="t">${esc(i.t)}</span>${i.d?`<br><span class="d">${esc(i.d)}</span>`:''}</span></label>`).join('')+'</div>';
+ });
+ $('#list').innerHTML=h||'<p class="sub">Nada que mostrar.</p>';
+ $('#pb').style.width=(100*done/tot)+'%';$('#pt').textContent=done+' de '+tot+' puntos revisados ('+Math.round(100*done/tot)+'%)';
+}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.dataset.i!==undefined&&t.type==='checkbox'){S[t.dataset.i]=t.checked;save();render()}
+ const bh=t.closest('#chk .bh');if(bh){S['c_'+bh.dataset.b]=!S['c_'+bh.dataset.b];save();render()}
+ if(t.dataset.f){F=t.dataset.f;document.querySelectorAll('#flt button[data-f]').forEach(x=>x.classList.toggle('on',x===t));render()}
+ if(t.id==='rs'){e.preventDefault();if(confirm('¿Borrar todo el progreso?')){S={};save();render()}}
+ if(t.id==='pr')window.print();
+ if(t.id==='cp'){const x=$('#rq').textContent;(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(()=>t.textContent='Copiado',()=>{const r=document.createRange();r.selectNodeContents($('#rq'));getSelection().removeAllRanges();getSelection().addRange(r);t.textContent='Seleccionado: pulsa copiar'})}
+});
+render();
+})();
+
+/* ==================== MÓDULO CUADRE SII VS SAP ==================== */
+(function(){
+"use strict";
+const {num,fdate,readTabularFile}=window.SAPKit;
+const fmt2=n=>(n==null||isNaN(n))?"—":n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtE=n=>(n==null||isNaN(n))?"—":n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const SII_SCHEMAS={
+  sii:{
+    title:"SII · Sede Electrónica AEAT",
+    fields:[
+      ["nif","NIF contraparte",1],
+      ["num_fac","Nº de factura",1],
+      ["base","Base imponible",1],
+      ["cuota","Cuota de IVA",1],
+      ["libro","Libro (Emitida / Recibida)",0],
+      ["tipo_iva","Tipo impositivo (%)",0],
+      ["fecha","Fecha expedición",0],
+      ["nombre","Nombre / Razón social",0],
+      ["estado_sii","Estado contraste / AEAT",0]
+    ],
+    guess:{
+      nif:["nif","cif","id fiscal","identificador","contraparte"],
+      num_fac:["nº factura","num factura","numero factura","serie","factura","numserie"],
+      base:["base imponible","base","imp. base","importe base"],
+      cuota:["cuota","iva","cuota repercutida","cuota soportada","cuota deducible"],
+      libro:["libro","tipo libro","operación","emitida","recibida"],
+      tipo_iva:["tipo impositivo","tipo iva","% iva","tipo"],
+      fecha:["fecha expedición","fecha factura","fecha","fe.exp"],
+      nombre:["nombre","razón social","razon social","contraparte"],
+      estado_sii:["estado","contraste","situación"]
+    }
+  },
+  sap_iva:{
+    title:"SAP Libro de IVA (S_ALR_87012357 / BSET)",
+    fields:[
+      ["nif","NIF / Nº id.fis. (STCEG/STCD1)",1],
+      ["num_fac","Referencia / Nº factura (XBLNR)",1],
+      ["base","Base imponible (HWBAS)",1],
+      ["cuota","Cuota IVA (HWSTE)",1],
+      ["libro","Tipo libro (Repercutido / Soportado)",0],
+      ["ind_iva","Indicador IVA (MWSKZ)",0],
+      ["fecha","Fecha contable / VATDATE",0],
+      ["doc_sap","Nº documento SAP (BELNR)",0],
+      ["nombre","Nombre cliente/acreedor",0],
+      ["shkzg","Debe/Haber (S/H, opcional)",0]
+    ],
+    guess:{
+      nif:["nif","id.fis","stceg","stcd1","cif","vat"],
+      num_fac:["referencia","xblnr","nº factura","factura","doc.ref"],
+      base:["base imponible","base","hwbas","imp.base","importe base"],
+      cuota:["cuota","importe iva","impuesto","hwste","iva"],
+      libro:["libro","clase","repercutido","soportado","operación"],
+      ind_iva:["ind.iva","indicador","mwskz","ind.imp","tax code"],
+      fecha:["fe.contab","fecha cont","vatdate","fecha doc","fecha"],
+      doc_sap:["nº doc","documento","belnr","doc.cont"],
+      nombre:["nombre","acreedor","deudor","tercero","razón"],
+      shkzg:["d/h","shkzg","ind.d/h"]
+    }
+  },
+  sap_may:{
+    title:"SAP Mayor cuentas 472 / 477 (FAGLL03 / FBL3N)",
+    fields:[
+      ["cuenta","Cuenta mayor (472* / 477*)",1],
+      ["importe","Importe en ML (con signo)",0],
+      ["debe","Debe (si no hay columna Importe)",0],
+      ["haber","Haber (si no hay columna Importe)",0],
+      ["doc_sap","Nº documento SAP",0],
+      ["ind_iva","Indicador IVA (MWSKZ)",0],
+      ["fecha","Fecha contable",0],
+      ["texto","Texto / cabecera",0]
+    ],
+    guess:{
+      cuenta:["cuenta","cta","account","hkont"],
+      importe:["importe en ml","importe","dmbtr","amount","saldo"],
+      debe:["debe","debit","cargo"],
+      haber:["haber","credit","abono"],
+      doc_sap:["nº doc","documento","belnr"],
+      ind_iva:["ind.iva","indicador","mwskz"],
+      fecha:["fe.contab","fecha","budat"],
+      texto:["texto","sgtxt","concepto"]
+    }
+  },
+  edoc:{
+    title:"SAP Monitor SII (EDOC_COCKPIT)",
+    fields:[
+      ["doc_sap","Documento fuente / BELNR",1],
+      ["num_fac","Referencia / Nº factura",0],
+      ["estado","Estado eDocument",1],
+      ["mensaje","Mensaje / descripción error",0]
+    ],
+    guess:{
+      doc_sap:["documento fuente","source doc","belnr","nº doc","documento"],
+      num_fac:["referencia","xblnr","factura"],
+      estado:["estado","status","situación"],
+      mensaje:["mensaje","error","descripción","texto"]
+    }
+  }
+};
+
+const st={sii:[],sap_iva:[],sap_may:[],edoc:[],fltEstado:"ALL",fltLibro:"ALL",search:"",pendingTarget:null,pendingAppend:false};
+
+function cleanNIF(v){
+  let s=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(s.startsWith("ES")&&s.length>=10)s=s.slice(2);
+  return s;
+}
+function cleanFac(v){
+  let s=String(v||"").toUpperCase().trim().replace(/\s+/g,"");
+  if(document.getElementById("siiStripSym")?.checked)s=s.replace(/[-/._]/g,"");
+  if(document.getElementById("siiStripZero")?.checked)s=s.replace(/^0+(?=[A-Z0-9])/,"");
+  return s;
+}
+function normLibro(v,ind){
+  const s=String(v||"").toUpperCase();
+  if(/EMIT|REPER|VENT|OUT|SALID|477/.test(s))return "Emitidas";
+  if(/RECIB|SOPOR|COMP|IN|ENTRA|472/.test(s))return "Recibidas";
+  const ic=String(ind||"").toUpperCase();
+  if(/^(R|V|A|O|S[0-9])/.test(ic)&&!/^S[0-9]/.test(ic))return "Emitidas";
+  if(/^(S|P|I|D)/.test(ic))return "Recibidas";
+  return s?String(v).trim():"Sin clasificar";
+}
+
+function siiTriggerFile(target,append){
+  st.pendingTarget=target;
+  st.pendingAppend=!!append;
+  document.getElementById("siiFileIn").click();
+}
+document.getElementById("siiFileIn").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  readTabularFile(f,res=>openSiiMapping(st.pendingTarget,res,st.pendingAppend));
+  e.target.value="";
+});
+
+function openSiiMapping(target,res,append){
+  const sch=SII_SCHEMAS[target];
+  let activeIdx=res.active||0;
+  function drawModal(){
+    const sh=res.sheets[activeIdx];
+    const m={};
+    for(const[k,l,req]of sch.fields){
+      const g=(sch.guess[k]||[]).map(x=>x.toLowerCase());
+      m[k]=sh.head.find(h=>g.some(x=>h.toLowerCase().includes(x)))||"";
+    }
+    const opts=v=>sh.head.map(h=>`<option value="${esc(h)}" ${h===v?"selected":""}>${esc(h)}</option>`).join("");
+    const sheetSel=res.sheets.length>1?`<div class="mrow"><label><b>Hoja de Excel</b></label><select class="sel" id="siiSheetSel">${res.sheets.map((s,i)=>`<option value="${i}" ${i===activeIdx?"selected":""}>${esc(s.name)} (${s.rows.length} filas)</option>`).join("")}</select></div>`:"";
+    const defaultLibro=(target==="sii"||target==="sap_iva")?`<div class="mrow"><label>Libro por defecto (si no hay columna)</label><select class="sel" id="siiDefLibro"><option value="">Detectar automáticamente</option><option value="Emitidas">Emitidas / IVA Repercutido (477)</option><option value="Recibidas">Recibidas / IVA Soportado (472)</option></select></div>`:"";
+    document.getElementById("siiMbox").innerHTML=`
+      <h2>Mapear columnas · ${sch.title}</h2>
+      <div class="hint" style="margin:0 0 12px">Archivo: <b>${esc(res.fileName)}</b> · ${sh.rows.length} filas detectadas · Modo: <b>${append?"Añadir a los existentes":"Reemplazar"}</b></div>
+      ${sheetSel}
+      ${defaultLibro}
+      ${sch.fields.map(([k,l,req])=>`<div class="mrow"><label>${l}${req?" *":""}</label><select class="sel" data-k="${k}"><option value="">${req?"— elige columna —":"(sin columna)"}</option>${opts(m[k])}</select></div>`).join("")}
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn primary" id="siiMOk">Importar datos</button>
+        <button class="btn" onclick="siiCloseModal()">Cancelar</button>
+      </div>
+      <div class="hint">Columnas detectadas: ${sh.head.slice(0,8).map(esc).join(" · ")}${sh.head.length>8?" · …":""}</div>`;
+    document.getElementById("siiModal").classList.add("open");
+    const ss=document.getElementById("siiSheetSel");
+    if(ss)ss.onchange=()=>{activeIdx=+ss.value;drawModal()};
+    document.getElementById("siiMOk").onclick=()=>{
+      const map={};
+      document.querySelectorAll("#siiMbox select[data-k]").forEach(s=>map[s.dataset.k]=s.value);
+      for(const[k,l,req]of sch.fields){if(req&&!map[k]){alert("Falta mapear el campo obligatorio: "+l);return}}
+      if(target==="sap_may"&&!map.importe&&!map.debe&&!map.haber){alert("Mapea 'Importe en ML' o bien 'Debe' y 'Haber'.");return}
+      const defL=document.getElementById("siiDefLibro")?.value||"";
+      const parsed=sh.rows.map(r=>{
+        const o={};for(const k in map)o[k]=map[k]?r[map[k]]:"";
+        if(target==="sii"){
+          return{nif:String(o.nif||"").trim(),num_fac:String(o.num_fac||"").trim(),base:num(o.base)||0,cuota:num(o.cuota)||0,
+            libro:defL||normLibro(o.libro,""),tipo_iva:num(o.tipo_iva),fecha:fdate(o.fecha),nombre:String(o.nombre||"").trim(),estado_sii:String(o.estado_sii||"").trim()};
+        }
+        if(target==="sap_iva"){
+          let b=num(o.base)||0,c=num(o.cuota)||0;
+          if(o.shkzg&&/^H$/i.test(String(o.shkzg).trim())&&b>0){b=-b;c=-c}
+          return{nif:String(o.nif||"").trim(),num_fac:String(o.num_fac||"").trim(),base:b,cuota:c,
+            libro:defL||normLibro(o.libro,o.ind_iva),ind_iva:String(o.ind_iva||"").trim(),fecha:fdate(o.fecha),
+            doc_sap:String(o.doc_sap||"").trim(),nombre:String(o.nombre||"").trim()};
+        }
+        if(target==="sap_may"){
+          const imp=map.importe?(num(o.importe)||0):((num(o.debe)||0)-(num(o.haber)||0));
+          return{cuenta:String(o.cuenta||"").trim(),importe:imp,doc_sap:String(o.doc_sap||"").trim(),ind_iva:String(o.ind_iva||"").trim(),fecha:fdate(o.fecha),texto:String(o.texto||"").trim()};
+        }
+        return{doc_sap:String(o.doc_sap||"").trim(),num_fac:String(o.num_fac||"").trim(),estado:String(o.estado||"").trim(),mensaje:String(o.mensaje||"").trim()};
+      }).filter(r=>{
+        // Filtrar filas vacías o líneas de totales de SAP sin NIF ni factura
+        if(target==="sii"||target==="sap_iva")return (r.nif!==""||r.num_fac!=="")&&(r.base!==0||r.cuota!==0||r.num_fac!=="");
+        if(target==="sap_may")return r.cuenta!=="";
+        return r.doc_sap!==""||r.num_fac!=="";
+      });
+      st[target]=append?st[target].concat(parsed):parsed;
+      siiCloseModal();
+      siiRender();
+    };
+  }
+  drawModal();
+}
+function siiCloseModal(){document.getElementById("siiModal").classList.remove("open")}
+function siiClearOne(k){st[k]=[];siiRender()}
+function siiClearAll(){st.sii=[];st.sap_iva=[];st.sap_may=[];st.edoc=[];siiRender()}
+
+function siiLoadExample(){
+  st.sii=[
+    {nif:"B81234567",num_fac:"F2026-001",base:12000,cuota:2520,libro:"Emitidas",tipo_iva:21,fecha:new Date(2026,10,4),nombre:"Distribuciones Marea SL",estado_sii:"Aceptado"},
+    {nif:"A28998877",num_fac:"F2026-002",base:8500,cuota:1785,libro:"Emitidas",tipo_iva:21,fecha:new Date(2026,10,9),nombre:"Comercial Orbital SA",estado_sii:"Aceptado"},
+    {nif:"B64551122",num_fac:"F2026-003",base:4200,cuota:420,libro:"Emitidas",tipo_iva:10,fecha:new Date(2026,10,12),nombre:"Hostelería Ronda SL",estado_sii:"Aceptado"},
+    {nif:"B91002233",num_fac:"F2026-004",base:3100,cuota:651,libro:"Emitidas",tipo_iva:21,fecha:new Date(2026,10,18),nombre:"Retail Guzmán SL",estado_sii:"Aceptado"},
+    {nif:"A08112233",num_fac:"PRO-8841",base:6400,cuota:1344,libro:"Recibidas",tipo_iva:21,fecha:new Date(2026,10,5),nombre:"Suministros Ibérica SA",estado_sii:"Aceptado"},
+    {nif:"B79445566",num_fac:"LN-2026-99",base:2300,cuota:483,libro:"Recibidas",tipo_iva:21,fecha:new Date(2026,10,11),nombre:"Logística Norte SL",estado_sii:"Aceptado"},
+    {nif:"B79445566",num_fac:"LN-2026-99",base:500,cuota:50,libro:"Recibidas",tipo_iva:10,fecha:new Date(2026,10,11),nombre:"Logística Norte SL",estado_sii:"Aceptado"},
+    {nif:"B46119988",num_fac:"ENE-4410",base:1950,cuota:409.5,libro:"Recibidas",tipo_iva:21,fecha:new Date(2026,10,20),nombre:"Energía Levante SL",estado_sii:"Aceptado"},
+    {nif:"B50223344",num_fac:"ANT-771",base:980,cuota:205.8,libro:"Recibidas",tipo_iva:21,fecha:new Date(2026,10,24),nombre:"Talleres Aragón SL",estado_sii:"Aceptado"}
+  ];
+  st.sap_iva=[
+    {nif:"ESB81234567",num_fac:"00F2026-001",base:12000,cuota:2520,libro:"Emitidas",ind_iva:"R3",fecha:new Date(2026,10,4),doc_sap:"180000101",nombre:"Distribuciones Marea SL"},
+    {nif:"A28998877",num_fac:"F2026-002",base:8500,cuota:1785.01,libro:"Emitidas",ind_iva:"R3",fecha:new Date(2026,10,9),doc_sap:"180000102",nombre:"Comercial Orbital SA"},
+    {nif:"B64551122",num_fac:"F2026-003",base:4200,cuota:420,libro:"Emitidas",ind_iva:"R2",fecha:new Date(2026,10,12),doc_sap:"180000103",nombre:"Hostelería Ronda SL"},
+    {nif:"B91002233",num_fac:"F2026-004",base:3100,cuota:651,libro:"Emitidas",ind_iva:"R3",fecha:new Date(2026,10,18),doc_sap:"180000104",nombre:"Retail Guzmán SL"},
+    {nif:"B33991100",num_fac:"F2026-005",base:5400,cuota:1134,libro:"Emitidas",ind_iva:"R3",fecha:new Date(2026,10,26),doc_sap:"180000105",nombre:"Clínica Salud+ SL"},
+    {nif:"A08112233",num_fac:"PRO-8841",base:6400,cuota:1344,libro:"Recibidas",ind_iva:"S3",fecha:new Date(2026,10,5),doc_sap:"510000201",nombre:"Suministros Ibérica SA"},
+    {nif:"B79445566",num_fac:"LN-2026-99",base:2800,cuota:533,libro:"Recibidas",ind_iva:"S3",fecha:new Date(2026,10,11),doc_sap:"510000202",nombre:"Logística Norte SL"},
+    {nif:"B46119988",num_fac:"ENE-4410",base:1950,cuota:390,libro:"Recibidas",ind_iva:"S3",fecha:new Date(2026,10,20),doc_sap:"510000203",nombre:"Energía Levante SL"},
+    {nif:"B88776655",num_fac:"INF-302",base:1600,cuota:336,libro:"Recibidas",ind_iva:"S3",fecha:new Date(2026,10,27),doc_sap:"510000204",nombre:"Informática Tres60 SL"}
+  ];
+  st.sap_may=[
+    {cuenta:"4770000",importe:2520+1785.01+420+651+1134,doc_sap:"RESUMEN",ind_iva:"R3",fecha:new Date(2026,10,30),texto:"IVA Repercutido automático"},
+    {cuenta:"4720000",importe:1344+533+390+336,doc_sap:"RESUMEN",ind_iva:"S3",fecha:new Date(2026,10,30),texto:"IVA Soportado automático"},
+    {cuenta:"4720000",importe:145.50,doc_sap:"10000987",ind_iva:"",fecha:new Date(2026,10,29),texto:"Asiento manual ajuste IVA sin indicador"}
+  ];
+  st.edoc=[
+    {doc_sap:"180000105",num_fac:"F2026-005",estado:"Rechazado",mensaje:"Error 1104: NIF destinatario no identificado en censo AEAT"},
+    {doc_sap:"510000204",num_fac:"INF-302",estado:"Pendiente",mensaje:"En cola de envío (dentro de plazo 4 días)"}
+  ];
+  siiRender();
+}
+
+function buildReconciliation(){
+  const tol=parseFloat(document.getElementById("siiTol")?.value||"0.02");
+  const map={};
+  const edocByDoc={},edocByFac={};
+  st.edoc.forEach(e=>{
+    if(e.doc_sap)edocByDoc[e.doc_sap.toUpperCase()]=e;
+    if(e.num_fac)edocByFac[cleanFac(e.num_fac)]=e;
+  });
+
+  function ensure(key,nif,fac,libro,nombre){
+    if(!map[key])map[key]={key,nif,num_fac:fac,libro:libro||"Sin clasificar",nombre:nombre||"",
+      base_sii:0,cuota_sii:0,n_sii:0,base_sap:0,cuota_sap:0,n_sap:0,docs_sap:new Set(),inds:new Set(),estado_sii:"",edoc:null};
+    const it=map[key];
+    if(!it.nombre&&nombre)it.nombre=nombre;
+    if(it.libro==="Sin clasificar"&&libro&&libro!=="Sin clasificar")it.libro=libro;
+    return it;
+  }
+
+  st.sii.forEach(r=>{
+    const cn=cleanNIF(r.nif),cf=cleanFac(r.num_fac),k=cn+"|"+cf;
+    const it=ensure(k,cn||r.nif,r.num_fac,r.libro,r.nombre);
+    it.base_sii+=r.base;it.cuota_sii+=r.cuota;it.n_sii++;
+    if(r.estado_sii)it.estado_sii=r.estado_sii;
+  });
+
+  st.sap_iva.forEach(r=>{
+    const cn=cleanNIF(r.nif),cf=cleanFac(r.num_fac),k=cn+"|"+cf;
+    const it=ensure(k,cn||r.nif,r.num_fac,r.libro,r.nombre);
+    it.base_sap+=r.base;it.cuota_sap+=r.cuota;it.n_sap++;
+    if(r.doc_sap)it.docs_sap.add(r.doc_sap);
+    if(r.ind_iva)it.inds.add(r.ind_iva);
+  });
+
+  const rows=Object.values(map).map(it=>{
+    it.dif_base=Math.round((it.base_sii-it.base_sap)*100)/100;
+    it.dif_cuota=Math.round((it.cuota_sii-it.cuota_sap)*100)/100;
+    const okB=Math.abs(it.dif_base)<=tol,okC=Math.abs(it.dif_cuota)<=tol;
+    if(it.n_sii>0&&it.n_sap>0&&okB&&okC)it.estado="OK";
+    else if(it.n_sii===0&&it.n_sap>0)it.estado="Solo en SAP";
+    else if(it.n_sap===0&&it.n_sii>0)it.estado="Solo en SII";
+    else it.estado="Descuadre Importe";
+
+    for(const d of it.docs_sap){if(edocByDoc[d.toUpperCase()]){it.edoc=edocByDoc[d.toUpperCase()];break}}
+    if(!it.edoc&&edocByFac[cleanFac(it.num_fac)])it.edoc=edocByFac[cleanFac(it.num_fac)];
+    it.docs_str=[...it.docs_sap].join(", ");
+    it.inds_str=[...it.inds].join(", ");
+    return it;
+  });
+
+  // Ordenar: errores primero
+  const ord={"Solo en SAP":1,"Solo en SII":2,"Descuadre Importe":3,"OK":4};
+  rows.sort((a,b)=>(ord[a.estado]-ord[b.estado])||(Math.abs(b.dif_cuota)-Math.abs(a.dif_cuota)));
+  return rows;
+}
+
+function siiRender(){
+  document.getElementById("siiCnt").textContent=st.sii.length+" reg.";
+  document.getElementById("sapIvaCnt").textContent=st.sap_iva.length+" reg.";
+  document.getElementById("sapMayCnt").textContent=st.sap_may.length+" reg.";
+  document.getElementById("edocCnt").textContent=st.edoc.length+" reg.";
+  document.getElementById("xlsxStatus").innerHTML=(typeof XLSX!=="undefined")?'<span class="up">SheetJS activo (.xls/.xlsx)</span>':'<span class="warn">Modo offline (solo CSV)</span>';
+
+  const v=document.getElementById("siiView");
+  if(!st.sii.length&&!st.sap_iva.length){
+    v.innerHTML=`<div class="empty">
+      <b style="color:var(--txt);font-size:15px">Aún no has cargado ficheros del SII ni de SAP</b><br><br>
+      1. Descarga de la Sede AEAT el Excel/CSV de <b>Facturas Emitidas / Recibidas</b> y cárgalo en <b>SII (AEAT)</b>.<br>
+      2. Exporta de SAP la transacción <span class="mono">S_ALR_87012357</span> (con NIF y Referencia) y cárgala en <b>SAP Libro IVA</b>.<br>
+      3. Opcional: carga <span class="mono">FAGLL03</span> (cuentas 472/477) y <span class="mono">EDOC_COCKPIT</span> para el cuadre a tres bandas.<br><br>
+      <button class="btn primary" style="width:auto;padding:9px 18px" onclick="siiLoadExample()">Cargar datos de ejemplo para probar</button>
+    </div>`;
+    return;
+  }
+
+  const all=buildReconciliation();
+  const nOK=all.filter(r=>r.estado==="OK").length;
+  const nErr=all.length-nOK;
+  const nSoloSap=all.filter(r=>r.estado==="Solo en SAP").length;
+  const nSoloSii=all.filter(r=>r.estado==="Solo en SII").length;
+  const nImp=all.filter(r=>r.estado==="Descuadre Importe").length;
+
+  // Resumen por libro (Emitidas / Recibidas) + Mayor 477 / 472
+  const sumLibro=lib=>{
+    const sub=all.filter(r=>r.libro===lib);
+    return{
+      bSii:sub.reduce((a,r)=>a+r.base_sii,0),cSii:sub.reduce((a,r)=>a+r.cuota_sii,0),
+      bSap:sub.reduce((a,r)=>a+r.base_sap,0),cSap:sub.reduce((a,r)=>a+r.cuota_sap,0)
+    };
+  };
+  const em=sumLibro("Emitidas"),re=sumLibro("Recibidas"),ot=sumLibro("Sin clasificar");
+  const may477=st.sap_may.filter(r=>r.cuenta.startsWith("477")).reduce((a,r)=>a+Math.abs(r.importe),0);
+  const may472=st.sap_may.filter(r=>r.cuenta.startsWith("472")).reduce((a,r)=>a+Math.abs(r.importe),0);
+  const hasMay=st.sap_may.length>0;
+
+  const difTotCuota=Math.round(((em.cSii+re.cSii+ot.cSii)-(em.cSap+re.cSap+ot.cSap))*100)/100;
+  const resSii=em.cSii-re.cSii, resSap=em.cSap-re.cSap;
+
+  let h=`<div class="kpis">
+    <div class="kpi dark"><div class="l">Facturas conciliadas OK</div><div class="v up">${nOK} / ${all.length}</div><div class="d">${all.length?Math.round(nOK/all.length*100):0}% cuadradas</div></div>
+    <div class="kpi"><div class="l">Incidencias detectadas</div><div class="v ${nErr?"down":"up"}">${nErr}</div><div class="d">SAP: ${nSoloSap} · SII: ${nSoloSii} · Imp: ${nImp}</div></div>
+    <div class="kpi"><div class="l">IVA Repercutido (SII vs SAP)</div><div class="v">${fmtE(em.cSii)}</div><div class="d ${Math.abs(em.cSii-em.cSap)>0.02?"down":"up"}">Dif: ${fmtE(em.cSii-em.cSap)}</div></div>
+    <div class="kpi"><div class="l">IVA Soportado (SII vs SAP)</div><div class="v">${fmtE(re.cSii)}</div><div class="d ${Math.abs(re.cSii-re.cSap)>0.02?"down":"up"}">Dif: ${fmtE(re.cSii-re.cSap)}</div></div>
+    <div class="kpi"><div class="l">Resultado IVA (Rep − Sop)</div><div class="v">${fmtE(resSii)}</div><div class="d ${Math.abs(resSii-resSap)>0.02?"down":"up"}">SAP: ${fmtE(resSap)}</div></div>
+  </div>`;
+
+  // Tabla Resumen Ejecutivo a 3 bandas
+  const row3=(lbl,bSii,cSii,bSap,cSap,mayVal)=>{
+    const d1=cSii-cSap, d2=hasMay&&mayVal!=null?(cSap-mayVal):null;
+    const c1=Math.abs(d1)>0.02?"down":"up", c2=d2!=null?(Math.abs(d2)>0.02?"down":"up"):"";
+    return `<tr>
+      <td><b>${lbl}</b></td>
+      <td class="r">${fmt2(bSii)}</td><td class="r">${fmt2(cSii)}</td>
+      <td class="r">${fmt2(bSap)}</td><td class="r">${fmt2(cSap)}</td>
+      <td class="r ${c1}"><b>${fmt2(d1)}</b></td>
+      <td class="r">${hasMay&&mayVal!=null?fmt2(mayVal):"—"}</td>
+      <td class="r ${c2}"><b>${d2!=null?fmt2(d2):"—"}</b></td>
+    </tr>`;
+  };
+  h+=`<div class="card">
+    <h3>Resumen ejecutivo a tres bandas (SII AEAT ↔ SAP Libro IVA ↔ Mayor 472/477)</h3>
+    <table>
+      <thead><tr>
+        <th>Libro / Concepto</th>
+        <th class="r">Base SII</th><th class="r">Cuota SII</th>
+        <th class="r">Base SAP IVA</th><th class="r">Cuota SAP IVA</th>
+        <th class="r">Dif. Cuota (SII−SAP)</th>
+        <th class="r">Mayor 477/472</th><th class="r">Dif. SAP IVA−Mayor</th>
+      </tr></thead>
+      <tbody>
+        ${row3("Emitidas / Repercutido (477)",em.bSii,em.cSii,em.bSap,em.cSap,may477)}
+        ${row3("Recibidas / Soportado (472)",re.bSii,re.cSii,re.bSap,re.cSap,may472)}
+        ${(ot.bSii||ot.bSap||ot.cSii||ot.cSap)?row3("Sin clasificar",ot.bSii,ot.cSii,ot.bSap,ot.cSap,null):""}
+        <tr style="border-top:2px solid var(--line);background:#0d1420">
+          <td><b>NETO LIQUIDACIÓN (Emit − Recib)</b></td>
+          <td class="r"><b>${fmt2(em.bSii-re.bSii)}</b></td><td class="r"><b>${fmt2(resSii)}</b></td>
+          <td class="r"><b>${fmt2(em.bSap-re.bSap)}</b></td><td class="r"><b>${fmt2(resSap)}</b></td>
+          <td class="r ${Math.abs(resSii-resSap)>0.02?"down":"up"}"><b>${fmt2(resSii-resSap)}</b></td>
+          <td class="r"><b>${hasMay?fmt2(may477-may472):"—"}</b></td>
+          <td class="r ${hasMay&&Math.abs((em.cSap-re.cSap)-(may477-may472))>0.02?"down":"up"}"><b>${hasMay?fmt2((em.cSap-re.cSap)-(may477-may472)):"—"}</b></td>
+        </tr>
+      </tbody>
+    </table>
+    ${hasMay&&st.sap_may.some(m=>!m.ind_iva)?`<div class="hint warn" style="margin-top:8px">⚠ Detectados <b>${st.sap_may.filter(m=>!m.ind_iva).length}</b> apuntes en Mayor 472/477 sin indicador de IVA (posibles asientos manuales que explican diferencias entre SAP IVA y Mayor).</div>`:""}
+  </div>`;
+
+  // Filtros de la tabla de detalle
+  const q=st.search.toLowerCase();
+  const filtered=all.filter(r=>{
+    if(st.fltEstado==="ERR"&&r.estado==="OK")return false;
+    if(st.fltEstado!=="ALL"&&st.fltEstado!=="ERR"&&r.estado!==st.fltEstado)return false;
+    if(st.fltLibro!=="ALL"&&r.libro!==st.fltLibro)return false;
+    if(q&&!(r.nif.toLowerCase().includes(q)||r.num_fac.toLowerCase().includes(q)||r.nombre.toLowerCase().includes(q)||r.docs_str.toLowerCase().includes(q)))return false;
+    return true;
+  });
+
+  const stBadge=e=>e==="OK"?`<span class="badge b-b">OK</span>`:e==="Descuadre Importe"?`<span class="badge b-m">Descuadre</span>`:`<span class="badge b-a">${e}</span>`;
+
+  h+=`<div class="card">
+    <h3>
+      <span>Detalle factura a factura (${filtered.length} de ${all.length})</span>
+      <span class="sii-pill">Dif. neta cuota total: <b>${fmtE(difTotCuota)}</b></span>
+    </h3>
+    <div class="toolbar no-print">
+      <input class="inp" id="siiSearch" placeholder="Buscar NIF, factura, nombre o doc SAP…" value="${esc(st.search)}">
+      <select class="sel" id="siiFltEst">
+        <option value="ALL" ${st.fltEstado==="ALL"?"selected":""}>Todos los estados (${all.length})</option>
+        <option value="ERR" ${st.fltEstado==="ERR"?"selected":""}>Solo incidencias (${nErr})</option>
+        <option value="Solo en SAP" ${st.fltEstado==="Solo en SAP"?"selected":""}>Solo en SAP (${nSoloSap})</option>
+        <option value="Solo en SII" ${st.fltEstado==="Solo en SII"?"selected":""}>Solo en SII (${nSoloSii})</option>
+        <option value="Descuadre Importe" ${st.fltEstado==="Descuadre Importe"?"selected":""}>Descuadre Importe (${nImp})</option>
+        <option value="OK" ${st.fltEstado==="OK"?"selected":""}>Solo OK (${nOK})</option>
+      </select>
+      <select class="sel" id="siiFltLib">
+        <option value="ALL" ${st.fltLibro==="ALL"?"selected":""}>Todos los libros</option>
+        <option value="Emitidas" ${st.fltLibro==="Emitidas"?"selected":""}>Emitidas (477)</option>
+        <option value="Recibidas" ${st.fltLibro==="Recibidas"?"selected":""}>Recibidas (472)</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>Estado</th><th>Libro</th><th>NIF</th><th>Nº Factura</th><th>Tercero</th>
+        <th class="r">Base SII</th><th class="r">Cuota SII</th>
+        <th class="r">Base SAP</th><th class="r">Cuota SAP</th>
+        <th class="r">Dif. Base</th><th class="r">Dif. Cuota</th>
+        <th>Doc. SAP / Ind.</th><th>EDOC_COCKPIT / Nota</th>
+      </tr></thead>
+      <tbody>
+        ${filtered.slice(0,500).map(r=>{
+          const cls=r.estado==="OK"?"":r.estado==="Descuadre Importe"?"row-warn":"row-err";
+          const ed=r.edoc?`<span class="badge ${/acep/i.test(r.edoc.estado)?"b-b":/rech/i.test(r.edoc.estado)?"b-a":"b-m"}">${esc(r.edoc.estado)}</span> ${esc(r.edoc.mensaje)}`:(r.estado_sii?esc(r.estado_sii):"—");
+          return `<tr class="${cls}">
+            <td>${stBadge(r.estado)}</td>
+            <td>${esc(r.libro)}</td>
+            <td class="mono">${esc(r.nif)}</td>
+            <td class="mono">${esc(r.num_fac)}</td>
+            <td>${esc(r.nombre.length>26?r.nombre.slice(0,25)+"…":r.nombre)}</td>
+            <td class="r">${fmt2(r.base_sii)}</td><td class="r">${fmt2(r.cuota_sii)}</td>
+            <td class="r">${fmt2(r.base_sap)}</td><td class="r">${fmt2(r.cuota_sap)}</td>
+            <td class="r ${Math.abs(r.dif_base)>0.02?"down":""}">${fmt2(r.dif_base)}</td>
+            <td class="r ${Math.abs(r.dif_cuota)>0.02?"down":""}"><b>${fmt2(r.dif_cuota)}</b></td>
+            <td class="mono">${esc(r.docs_str)}${r.inds_str?" ("+esc(r.inds_str)+")":""}</td>
+            <td style="white-space:normal;min-width:160px">${ed}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    ${filtered.length>500?`<div class="hint">Mostrando los primeros 500 registros de ${filtered.length}. Usa el buscador o exporta a Excel para ver el listado completo.</div>`:""}
+    </div>
+  </div>`;
+
+  v.innerHTML=h;
+  document.getElementById("siiSearch").oninput=e=>{st.search=e.target.value;siiRender();const el=document.getElementById("siiSearch");el.focus();el.setSelectionRange(el.value.length,el.value.length)};
+  document.getElementById("siiFltEst").onchange=e=>{st.fltEstado=e.target.value;siiRender()};
+  document.getElementById("siiFltLib").onchange=e=>{st.fltLibro=e.target.value;siiRender()};
+}
+
+function siiExportXLSX(){
+  const all=buildReconciliation();
+  if(!all.length){alert("No hay datos cargados para exportar.");return}
+  const rows=all.map(r=>({
+    "Estado":r.estado,
+    "Libro":r.libro,
+    "NIF":r.nif,
+    "Num_Factura":r.num_fac,
+    "Tercero":r.nombre,
+    "Base_SII":r.base_sii,
+    "Cuota_SII":r.cuota_sii,
+    "Base_SAP":r.base_sap,
+    "Cuota_SAP":r.cuota_sap,
+    "Dif_Base":r.dif_base,
+    "Dif_Cuota":r.dif_cuota,
+    "Doc_SAP":r.docs_str,
+    "Ind_IVA":r.inds_str,
+    "Estado_EDOC":r.edoc?r.edoc.estado:"",
+    "Mensaje_EDOC":r.edoc?r.edoc.mensaje:""
+  }));
+  if(typeof XLSX!=="undefined"){
+    const wb=XLSX.utils.book_new();
+    const ws1=XLSX.utils.json_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb,ws1,"Cuadre_SII_SAP");
+    if(st.sap_may.length){
+      const ws2=XLSX.utils.json_to_sheet(st.sap_may.map(m=>({Cuenta:m.cuenta,Importe:m.importe,Doc_SAP:m.doc_sap,Ind_IVA:m.ind_iva,Texto:m.texto})));
+      XLSX.utils.book_append_sheet(wb,ws2,"Mayor_472_477");
+    }
+    XLSX.writeFile(wb,"Cuadre_SII_vs_SAP.xlsx");
+  }else{
+    const head=Object.keys(rows[0]);
+    const csv=[head.join(";"),...rows.map(r=>head.map(k=>`"${String(r[k]).replace(/"/g,'""')}"`).join(";"))].join("\r\n");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+    a.download="Cuadre_SII_vs_SAP.csv";a.click();
+  }
+}
+
+window.siiTriggerFile=siiTriggerFile;
+window.siiCloseModal=siiCloseModal;
+window.siiClearOne=siiClearOne;
+window.siiClearAll=siiClearAll;
+window.siiLoadExample=siiLoadExample;
+window.siiRender=siiRender;
+window.siiExportXLSX=siiExportXLSX;
+
+siiLoadExample();
+})();
+
+/* ==================== DASHBOARD SAP FI ORIGINAL (MEJORADO CON XLS/XLSX) ==================== */
+(function(){
+"use strict";
+const {num,fdate,readTabularFile}=window.SAPKit;
+const fmtN=n=>(n==null||isNaN(n))?"—":n.toLocaleString("es-ES",{maximumFractionDigits:0});
+const fmt2=n=>(n==null||isNaN(n))?"—":n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtE=n=>(n==null||isNaN(n))?"—":n.toLocaleString("es-ES",{maximumFractionDigits:0})+" €";
+const fmtP=n=>(n==null||isNaN(n))?"—":n.toLocaleString("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
+const mkey=d=>d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"):"—";
+const MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const mlabel=k=>{const[y,m]=k.split("-");return MN[+m-1]+" "+y.slice(2)};
+function bool(v){return /^(s[ií]|x|yes|true|1|pagad|cobrad)/i.test(String(v||"").trim())}
+
+const DS=[
+{id:"mayor",name:"Mayor y movimientos",file:"Libro mayor (S_ALR_87012287, FBL3N, FAGLL03...)",
+ fields:[["fecha","Fecha de apunte",1],["cuenta","Cuenta contable",1],["nombre","Nombre de cuenta",0],["debe","Importe Debe",1],["haber","Importe Haber",1],["texto","Texto / descripción",0]],
+ guess:{fecha:["fecha","fe.contab","fecha contable","document date","posting date"],cuenta:["cuenta","account","nº cuenta","cta"],nombre:["nombre","denominación","descripción cuenta","texto de cuenta"],debe:["debe","cargo","importe debe","debit"],haber:["haber","abono","importe haber","credit"],texto:["texto","descripción","concepto","cabecera"]}},
+{id:"acre",name:"Acreedores y vencimientos",file:"Partidas abiertas de proveedores (FBL1N)",
+ fields:[["proveedor","Proveedor / acreedor",1],["doc","Nº factura / documento",0],["f_vto","Fecha de vencimiento",1],["importe","Importe pendiente",1],["pagada","Pagada (Sí/No)",1],["f_pago","Fecha de pago",0]],
+ guess:{proveedor:["proveedor","acreedor","vendor","supplier","nombre"],doc:["documento","doc","factura","nº doc","referencia"],f_vto:["vencimiento","fecha vencimiento","f.vto","vto","due date"],importe:["importe","amount","importe pendiente","saldo"],pagada:["pagada","pagado","paid","estado"],f_pago:["fecha pago","f.pago","payment date"]}},
+{id:"deud",name:"Deudores e impagos",file:"Partidas abiertas de clientes (FBL5N)",
+ fields:[["cliente","Cliente / deudor",1],["doc","Nº factura / documento",0],["f_vto","Fecha de vencimiento",1],["importe","Importe pendiente",1],["cobrada","Cobrada (Sí/No)",1]],
+ guess:{cliente:["cliente","deudor","customer","nombre"],doc:["documento","doc","factura","nº doc","referencia"],f_vto:["vencimiento","fecha vencimiento","f.vto","vto","due date"],importe:["importe","amount","importe pendiente","saldo"],cobrada:["cobrada","cobrado","pagada","paid","estado"]}},
+{id:"proy",name:"Proyectos: real vs presupuesto",file:"Presupuesto vs real por proyecto / WBS (S_ALR_87013558, CJI3)",
+ fields:[["proyecto","Proyecto / WBS",1],["presupuesto","Presupuesto",1],["real","Real / imputado",1]],
+ guess:{proyecto:["proyecto","project","wbs","elemento pep","pep"],presupuesto:["presupuesto","budget","presupuestado"],real:["real","imputado","actual","gasto real"]}},
+{id:"nom",name:"Nóminas y Seguridad Social",file:"Resumen de costes de personal por mes",
+ fields:[["mes","Mes (fecha)",1],["bruto","Salario bruto",1],["ss","SS empresa",1],["irpf","IRPF retenido",1],["neto","Neto pagado",1]],
+ guess:{mes:["mes","month","periodo","fecha"],bruto:["bruto","salario bruto","gross"],ss:["ss","seguridad social","ss empresa","cuotas ss"],irpf:["irpf","retención","retenciones"],neto:["neto","líquido","net"]}}
+];
+const canon={mayor:r=>({fecha:fdate(r.fecha),cuenta:String(r.cuenta||""),nombre:String(r.nombre||""),debe:num(r.debe)||0,haber:num(r.haber)||0,texto:String(r.texto||"")}),
+ acre:r=>({proveedor:String(r.proveedor||""),doc:String(r.doc||""),f_vto:fdate(r.f_vto),importe:num(r.importe)||0,pagada:bool(r.pagada),f_pago:fdate(r.f_pago)}),
+ deud:r=>({cliente:String(r.cliente||""),doc:String(r.doc||""),f_vto:fdate(r.f_vto),importe:num(r.importe)||0,cobrada:bool(r.cobrada)}),
+ proy:r=>({proyecto:String(r.proyecto||""),presupuesto:num(r.presupuesto)||0,real:num(r.real)||0}),
+ nom:r=>({mes:fdate(r.mes),bruto:num(r.bruto)||0,ss:num(r.ss)||0,irpf:num(r.irpf)||0,neto:num(r.neto)||0})};
+
+function ejMayor(){const R=[];const cuentas=[["6000000","Compras de mercaderías",520000],["6210000","Arrendamientos",96000],["6400000","Sueldos y salarios",410000],["6420000","SS a cargo de la empresa",128000],["7000000","Ventas de mercaderías",-1150000],["7520000","Otros ingresos",-45000],["6620000","Intereses de deudas",38000],["6810000","Amortización inmovilizado",74000],["6280000","Suministros",31000],["6290000","Otros servicios",88000]];
+ for(let m=0;m<12;m++){for(const[c,n,base]of cuentas){const imp=Math.round(base/12*(0.85+((m*7+c.length)%10)/22));R.push({fecha:new Date(2026,m,5+(c.length%20)),cuenta:c,nombre:n,debe:imp>0?imp:0,haber:imp<0?-imp:0,texto:"Asiento "+c.slice(0,2)+"-"+(m+1)})}}return R}
+function ejAcre(){const P=["Suministros Ibérica SA","Logística Norte SL","Consultora Garrido","Informática Tres60","Alquileres Prisma","Energía Levante","Seguros Atlántida","Limpiezas Faro"];const R=[];const hoy=new Date(2026,11,7);
+ for(let i=0;i<46;i++){const p=P[i%P.length];const vto=new Date(hoy);vto.setDate(vto.getDate()-((i*13)%120)-20+(i%5)*8);const pagada=i%3!==0;
+ R.push({proveedor:p,doc:"FAC-"+(2400+i),f_vto:vto,importe:800+((i*337)%140)*137,pagada,f_pago:pagada?new Date(vto.getTime()+(i%7)*864e5):null})}return R}
+function ejDeud(){const C=["Distribuciones Marea","Comercial Orbital","Grupo Tendance","Hostelería Ronda","Farmacias Unide","Talleres Becara","Retail Guzmán","Clínica Salud+"];const R=[];const hoy=new Date(2026,11,7);
+ for(let i=0;i<52;i++){const c=C[i%C.length];const vto=new Date(hoy);vto.setDate(vto.getDate()-((i*11)%150)-15+(i%4)*10);const cobrada=i%7<4;
+ R.push({cliente:c,doc:"FRA-"+(3100+i),f_vto:vto,importe:1200+((i*421)%180)*173,cobrada})}return R}
+function ejProy(){return[["Implantación ERP fase 2",180000,196400],["Ampliación almacén",95000,71200],["Reforma oficinas",60000,64800],["Mantenimiento 2026",48000,52100],["Proyecto I+D baterías",120000,88900],["Campaña marketing Q4",35000,31500]].map(a=>({proyecto:a[0],presupuesto:a[1],real:a[2]}))}
+function ejNom(){const R=[];for(let m=0;m<12;m++){const bruto=138000+m*900+(m%3)*2200;const ss=Math.round(bruto*0.298);const irpf=Math.round(bruto*0.187);R.push({mes:new Date(2026,m,1),bruto,ss,irpf,neto:bruto-irpf-Math.round(bruto*0.064)})}return R}
+
+const state={data:{},map:{},file:{},view:"resumen",fy:"",fm:""};
+function setDS(id,rows,src,map){state.data[id]=rows.map(canon[id]);state.file[id]=src;if(map)state.map[id]=map;fillFilters();render()}
+function clearDataset(){const id=state.view==="resumen"?"mayor":state.view;delete state.data[id];delete state.file[id];fillFilters();render()}
+function clearFilters(){state.fy="";state.fm="";fillFilters();render()}
+
+document.getElementById("fileIn").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+ readTabularFile(f,res=>{const sh=res.sheets[0];openMapping(document.getElementById("dsSel").value,{head:sh.head,rows:sh.rows},res.fileName)});e.target.value=""});
+function loadExample(){const id=document.getElementById("dsSel").value;
+ const fn={mayor:ejMayor,acre:ejAcre,deud:ejDeud,proy:ejProy,nom:ejNom}[id];
+ setDS(id,fn(),"datos de ejemplo (ya mapeados)")}
+function openMapping(id,csv,fname){const d=DS.find(x=>x.id===id);const m={};
+ for(const[k,l,req]of d.fields){const g=(d.guess[k]||[]).map(s=>s.toLowerCase());
+  m[k]=csv.head.find(h=>g.some(x=>h.toLowerCase().includes(x)))||(req?"—":"")}
+ const opts=v=>csv.head.map(h=>`<option ${h===v?"selected":""}>${h}</option>`).join("");
+ document.getElementById("mbox").innerHTML=`<h2>Mapear columnas · ${d.name}</h2>
+ <div class="hint" style="margin:0 0 12px">Archivo: <b>${fname}</b> · ${csv.rows.length} filas. Indica qué columna es cada campo:</div>
+ ${d.fields.map(([k,l,req])=>`<div class="mrow"><label>${l}${req?" *":""}</label><select class="sel" data-k="${k}"><option value="">${req?"— elige —":"(sin columna)"}</option>${opts(m[k])}</select></div>`).join("")}
+ <div style="display:flex;gap:10px;margin-top:14px"><button class="btn primary" id="mOk">Aplicar y cargar</button><button class="btn" onclick="closeModal()">Cancelar</button></div>
+ <div class="hint">Vista previa: ${csv.head.slice(0,6).join(" · ")}${csv.head.length>6?" · …":""}</div>`;
+ document.getElementById("modal").classList.add("open");
+ document.getElementById("mOk").onclick=()=>{const map={};let ok=true;
+  document.querySelectorAll("#mbox select").forEach(s=>{map[s.dataset.k]=s.value});
+  for(const[k,l,req]of d.fields){if(req&&!map[k]){alert("Falta mapear: "+l);ok=false;break}}
+  if(!ok)return;const rows=csv.rows.map(r=>{const o={};for(const k in map)o[k]=r[map[k]];return o});
+  state.map[id]=map;setDS(id,rows,fname,map);closeModal()}}
+function closeModal(){document.getElementById("modal").classList.remove("open")}
+
+function allDates(){const out=[];const D=state.data;
+ (D.mayor||[]).forEach(r=>r.fecha&&out.push(r.fecha));(D.acre||[]).forEach(r=>r.f_vto&&out.push(r.f_vto));
+ (D.deud||[]).forEach(r=>r.f_vto&&out.push(r.f_vto));(D.nom||[]).forEach(r=>r.mes&&out.push(r.mes));return out}
+function fillFilters(){const ys=[...new Set(allDates().map(d=>d.getFullYear()))].sort();
+ document.getElementById("fYear").innerHTML=`<option value="">Todos</option>`+ys.map(y=>`<option ${String(y)===state.fy?"selected":""}>${y}</option>`).join("");
+ document.getElementById("fMonth").innerHTML=`<option value="">Todos</option>`+MN.map((m,i)=>`<option value="${i+1}" ${String(i+1)===state.fm?"selected":""}>${m}</option>`).join("");
+ const ad=allDates();document.getElementById("updDate").textContent=ad.length?new Date(Math.max(...ad)).toLocaleDateString("es-ES"):"—"}
+document.getElementById("fYear").addEventListener("change",e=>{state.fy=e.target.value;render()});
+document.getElementById("fMonth").addEventListener("change",e=>{state.fm=e.target.value;render()});
+function passF(d){if(!d)return true;if(state.fy&&d.getFullYear()!==+state.fy)return false;if(state.fm&&d.getMonth()+1!==+state.fm)return false;return true}
+function aging(rows){const b={"Al corriente":0,"1-30 días":0,"31-60 días":0,"61-90 días":0,"+90 días":0};const hoy=new Date();
+ for(const r of rows){if(!r.f_vto)continue;const dd=Math.floor((hoy-r.f_vto)/864e5);
+  if(dd<0)b["Al corriente"]+=r.importe;else if(dd<=30)b["1-30 días"]+=r.importe;else if(dd<=60)b["31-60 días"]+=r.importe;else if(dd<=90)b["61-90 días"]+=r.importe;else b["+90 días"]+=r.importe}return b}
+
+const PAL=["#e8232a","#8b98ab","#22d3ee","#f59e0b","#a78bfa","#22c55e","#f472b6","#38bdf8","#fbbf24","#34d399"];
+function hbar(items,W){
+ const max=Math.max(...items.map(i=>Math.abs(i.v)),1);const bw=W||560;const lh=26;const lb=170;const vb=90;
+ let s=`<svg viewBox="0 0 ${bw} ${items.length*lh+8}" width="100%" role="img">`;
+ items.forEach((it,i)=>{const y=i*lh+4;const w=Math.abs(it.v)/max*(bw-lb-vb);
+  s+=`<text x="0" y="${y+13}" fill="#8b98ab" font-size="11">${it.l.length>24?it.l.slice(0,23)+"…":it.l}</text>`;
+  s+=`<rect x="${lb}" y="${y}" width="${Math.max(w,1)}" height="16" rx="3" fill="${it.c||PAL[0]}"></rect>`;
+  s+=`<text x="${lb+Math.max(w,1)+6}" y="${y+13}" fill="#e5e9f0" font-size="11">${fmtN(it.v)}</text>`});
+ return s+"</svg>"}
+function gbar(cats,series,W){
+ const bw=W||560,bh=190,pl=54,pb=26,pt=10;const max=Math.max(...series.flatMap(s=>s.vals),1);
+ const n=cats.length,gw=(bw-pl)/n,bw2=Math.min(26,gw/(series.length+1));let s=`<svg viewBox="0 0 ${bw} ${bh}" width="100%">`;
+ for(let i=0;i<=4;i++){const y=pt+(bh-pt-pb)*i/4;const v=max*(1-i/4);
+  s+=`<line x1="${pl}" y1="${y}" x2="${bw}" y2="${y}" stroke="#1f2a3a"/><text x="2" y="${y+4}" fill="#8b98ab" font-size="9">${fmtN(v)}</text>`}
+ cats.forEach((c,i)=>{const x0=pl+gw*i+gw/2-(series.length*bw2)/2;
+  series.forEach((se,j)=>{const h=se.vals[i]/max*(bh-pt-pb);s+=`<rect x="${x0+j*bw2}" y="${bh-pb-h}" width="${bw2-3}" height="${Math.max(h,0)}" rx="2" fill="${se.c}"><title>${se.name}: ${fmtE(se.vals[i])}</title></rect>`});
+  if(n<=12||i%Math.ceil(n/12)===0)s+=`<text x="${pl+gw*i+gw/2}" y="${bh-8}" fill="#8b98ab" font-size="10" text-anchor="middle">${c}</text>`});
+ return s+"</svg>"}
+function donut(parts,W){
+ const tot=parts.reduce((a,p)=>a+p.v,0)||1;const sz=W||200,r=sz/2-14,cx=sz/2+8,cy=sz/2;let a0=-Math.PI/2;
+ let s=`<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><svg viewBox="0 0 ${sz+16} ${sz}" width="${sz}" height="${sz}">`;
+ parts.forEach((p,i)=>{const a1=a0+p.v/tot*2*Math.PI;const large=a1-a0>Math.PI?1:0;
+  const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+  s+=`<path d="M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}" stroke="${p.c||PAL[i%PAL.length]}" stroke-width="26" fill="none"><title>${p.l}: ${fmtE(p.v)}</title></path>`;a0=a1});
+ s+="</svg><div>"+parts.map((p,i)=>`<div style="font-size:12px;margin:3px 0"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${p.c||PAL[i%PAL.length]};margin-right:6px"></i>${p.l} · <b>${fmtP(p.v/tot*100)}</b></div>`).join("")+"</div></div>";return s}
+
+const kpi=(v,l,d,cls,dark)=>`<div class="kpi${dark?" dark":""}"><div class="l">${l}</div><div class="v">${v}</div>${d?`<div class="d ${cls||""}">${d}</div>`:""}</div>`;
+const empty=f=>`<div class="empty">Sin datos en esta vista.<br><br>1. Exporta de SAP el informe <b>${f}</b> en XLS, XLSX o CSV.<br>2. En el panel izquierdo elige la vista en «Datos» y pulsa <b>Cargar XLS / XLSX / CSV</b>.<br>3. O pulsa <b>Datos de ejemplo</b> para ver cómo queda.</div>`;
+const ins=(t,v,s)=>`<div class="ins"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`;
+const tbl=(head,rows)=>`<div style="overflow-x:auto"><table><thead><tr>${head.map(h=>`<th class="${h.r?"r":""}">${h.t}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${head[i].r?"r":""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const badge=t=>t==="Al corriente"?`<span class="badge b-b">${t}</span>`:(t==="+90 días"||t==="61-90 días")?`<span class="badge b-a">${t}</span>`:`<span class="badge b-m">${t}</span>`;
+
+function vResumen(){const D=state.data;if(!Object.keys(D).length)return`<div class="grid">${empty("cualquiera (mayor, FBL1N, FBL5N...)")}</div>`;
+ const M=(D.mayor||[]).filter(r=>passF(r.fecha));const A=(D.acre||[]).filter(r=>!r.pagada&&passF(r.f_vto));const U=(D.deud||[]).filter(r=>!r.cobrada&&passF(r.f_vto));
+ const P=D.proy||[];const N=(D.nom||[]).filter(r=>passF(r.mes));let h=`<div class="kpis">`;
+ if(D.mayor){const debe=M.reduce((a,r)=>a+r.debe,0),haber=M.reduce((a,r)=>a+r.haber,0);
+  h+=kpi(fmtE(debe),"Total Debe",null,null,1)+kpi(fmtE(haber),"Total Haber",null,null,1)+kpi(fmtE(debe-haber),"Saldo neto (Debe−Haber)")}
+ if(D.acre)h+=kpi(fmtE(A.reduce((a,r)=>a+r.importe,0)),"Pendiente a proveedores");
+ if(D.deud)h+=kpi(fmtE(U.reduce((a,r)=>a+r.importe,0)),"Pendiente de clientes");
+ if(D.deud){const v=U.filter(r=>r.f_vto&&r.f_vto<new Date()).reduce((a,r)=>a+r.importe,0);const t=U.reduce((a,r)=>a+r.importe,0);
+  h+=kpi(fmtP(t?v/t*100:0),"% vencido sin cobrar","▼ "+fmtE(v),"down")}
+ if(D.proy){const pb=P.reduce((a,r)=>a+r.presupuesto,0),rl=P.reduce((a,r)=>a+r.real,0);
+  h+=kpi(fmtP(pb?(rl-pb)/pb*100:0),"Desviación presupuestaria",(rl>pb?"▲ sobre":"▼ bajo")+" presupuesto: "+fmtE(rl-pb),rl>pb?"down":"up")}
+ if(D.nom&&N.length)h+=kpi(fmtE(N[N.length-1].bruto+N[N.length-1].ss),"Coste personal último mes");
+ h+="</div><div class='grid'>";
+ if(D.mayor){const by={};M.forEach(r=>{const k=mkey(r.fecha);by[k]=by[k]||{d:0,h:0};by[k].d+=r.debe;by[k].h+=r.haber});
+  const ks=Object.keys(by).sort();h+=`<div class="card"><h3>Debe vs Haber por mes</h3><div class="lgd"><span><i style="background:#e8232a"></i>Debe</span><span><i style="background:#8b98ab"></i>Haber</span></div>${gbar(ks.map(mlabel),[{name:"Debe",c:"#e8232a",vals:ks.map(k=>by[k].d)},{name:"Haber",c:"#8b98ab",vals:ks.map(k=>by[k].h)}])}</div>`}
+ if(D.acre){const ag=aging(A);h+=`<div class="card"><h3>Antigüedad deuda con proveedores</h3>${hbar(Object.entries(ag).map(([l,v])=>({l,v,c:l==="Al corriente"?"#22c55e":l==="+90 días"||l==="61-90 días"?"#e8232a":"#f59e0b"})))}</div>`}
+ if(D.deud){const ag=aging(U);h+=`<div class="card"><h3>Antigüedad saldo de clientes</h3>${donut(Object.entries(ag).map(([l,v],i)=>({l,v,c:l==="Al corriente"?"#22c55e":l==="+90 días"||l==="61-90 días"?"#e8232a":"#f59e0b"})),190)}</div>`}
+ if(D.proy){const top=[...P].sort((a,b)=>(b.real-b.presupuesto)-(a.real-a.presupuesto)).slice(0,6);
+  h+=`<div class="card"><h3>Real vs presupuesto por proyecto</h3><div class="lgd"><span><i style="background:#8b98ab"></i>Presupuesto</span><span><i style="background:#e8232a"></i>Real</span></div>${gbar(top.map(p=>p.proyecto.length>14?p.proyecto.slice(0,13)+"…":p.proyecto),[{name:"Presupuesto",c:"#8b98ab",vals:top.map(p=>p.presupuesto)},{name:"Real",c:"#e8232a",vals:top.map(p=>p.real)}])}</div>`}
+ h+="</div>";
+ let ih="";
+ if(D.acre&&A.length){const byP={};A.forEach(r=>byP[r.proveedor]=(byP[r.proveedor]||0)+r.importe);
+  const top=Object.entries(byP).sort((a,b)=>b[1]-a[1])[0];ih+=ins("Proveedor con más pendiente",top[0],fmtE(top[1]))}
+ if(D.deud){const venc=U.filter(r=>r.f_vto&&(new Date()-r.f_vto)/864e5>90).reduce((a,r)=>a+r.importe,0);
+  ih+=ins("Cobros vencidos +90 días",fmtE(venc),venc>0?"Requiere gestión de impagos":"Sin saldo antiguo")}
+ if(D.proy&&P.length){const w=[...P].sort((a,b)=>(b.real-b.presupuesto)-(a.real-a.presupuesto))[0];
+  ih+=ins("Proyecto más desviado",w.proyecto,fmtE(w.real-w.presupuesto)+" sobre presupuesto")}
+ if(D.nom&&N.length>=2){const a=N[N.length-2].bruto,b=N[N.length-1].bruto;const dv=a?(b-a)/a*100:0;
+  ih+=ins("Bruto salarial último mes",fmtE(b),`<span class="${dv>0?"down":"up"}">${dv>0?"▲":"▼"} ${fmtP(Math.abs(dv))} vs mes anterior</span>`)}
+ if(ih)h+=`<h3 style="color:var(--mut);font-size:12px;letter-spacing:1px;margin:4px 0 10px">PUNTOS DE ATENCIÓN</h3><div class="insights">${ih}</div>`;
+ return h}
+function vMayor(){const M=(state.data.mayor||[]).filter(r=>passF(r.fecha));if(!M.length)return empty(DS[0].file);
+ const debe=M.reduce((a,r)=>a+r.debe,0),haber=M.reduce((a,r)=>a+r.haber,0);
+ const byC={};M.forEach(r=>{const k=r.cuenta+" "+r.nombre;byC[k]=(byC[k]||0)+Math.abs(r.debe)+Math.abs(r.haber)});
+ const top=Object.entries(byC).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const byM={};M.forEach(r=>{const k=mkey(r.fecha);byM[k]=(byM[k]||0)+r.debe+r.haber});
+ const ks=Object.keys(byM).sort();
+ return`<div class="kpis">${kpi(fmtE(debe),"Total Debe",null,null,1)}${kpi(fmtE(haber),"Total Haber",null,null,1)}${kpi(fmtE(debe-haber),"Saldo neto")}${kpi(fmtN(M.length),"Apuntes")}</div>
+ <div class="grid"><div class="card"><h3>Movimiento por mes (Debe + Haber)</h3>${gbar(ks.map(mlabel),[{name:"Movimiento",c:"#22d3ee",vals:ks.map(k=>byM[k])}])}</div>
+ <div class="card"><h3>Top 10 cuentas por movimiento</h3>${hbar(top.map(([l,v])=>({l,v,c:"#22d3ee"})))}</div></div>
+ <div class="card"><h3>Últimos 25 apuntes</h3>${tbl([{t:"Fecha"},{t:"Cuenta"},{t:"Nombre"},{t:"Texto"},{t:"Debe",r:1},{t:"Haber",r:1}],[...M].sort((a,b)=>b.fecha-a.fecha).slice(0,25).map(r=>[r.fecha?r.fecha.toLocaleDateString("es-ES"):"—",r.cuenta,r.nombre,r.texto,fmt2(r.debe),fmt2(r.haber)]))}</div>`}
+function vPart(id,quien,campo,pagadaCampo,file){const R=(state.data[id]||[]).filter(r=>!r[pagadaCampo]&&passF(r.f_vto));
+ if(!R.length)return empty(file);const tot=R.reduce((a,r)=>a+r.importe,0);const hoy=new Date();
+ const venc=R.filter(r=>r.f_vto&&r.f_vto<hoy);const vencImp=venc.reduce((a,r)=>a+r.importe,0);
+ const v90=venc.filter(r=>(hoy-r.f_vto)/864e5>90).reduce((a,r)=>a+r.importe,0);
+ const ag=aging(R);const byQ={};R.forEach(r=>byQ[r[campo]]=(byQ[r[campo]]||0)+r.importe);
+ const top=Object.entries(byQ).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const byM={};R.forEach(r=>{const k=mkey(r.f_vto);byM[k]=(byM[k]||0)+r.importe});const ks=Object.keys(byM).sort();
+ return`<div class="kpis">${kpi(fmtE(tot),"Pendiente total",null,null,1)}${kpi(fmtE(vencImp),"Vencido sin "+(id==="acre"?"pagar":"cobrar"),fmtP(tot?vencImp/tot*100:0)+" del pendiente","down")}${kpi(fmtE(v90),"Vencido +90 días",null,"down")}${kpi(fmtN(Object.keys(byQ).length),quien+"s con saldo")}</div>
+ <div class="grid"><div class="card"><h3>Antigüedad del saldo</h3>${donut(Object.entries(ag).map(([l,v])=>({l,v,c:l==="Al corriente"?"#22c55e":l==="+90 días"||l==="61-90 días"?"#e8232a":"#f59e0b"})),190)}</div>
+ <div class="card"><h3>Vencimientos por mes</h3>${gbar(ks.map(mlabel),[{name:"Vence",c:"#f59e0b",vals:ks.map(k=>byM[k])}])}</div>
+ <div class="card"><h3>Top 10 ${quien.toLowerCase()}s por saldo</h3>${hbar(top.map(([l,v])=>({l,v})))}</div></div>
+ <div class="card"><h3>Partidas abiertas (top 50 por importe)</h3>${tbl([{t:quien},{t:"Documento"},{t:"Vencimiento"},{t:"Antigüedad"},{t:"Importe",r:1}],[...R].sort((a,b)=>b.importe-a.importe).slice(0,50).map(r=>{const dd=r.f_vto?Math.floor((hoy-r.f_vto)/864e5):null;const band=dd==null?"—":dd<0?"Al corriente":dd<=30?"1-30 días":dd<=60?"31-60 días":dd<=90?"61-90 días":"+90 días";return[r[campo],r.doc,r.f_vto?r.f_vto.toLocaleDateString("es-ES"):"—",badge(band),fmt2(r.importe)]}))}</div>`}
+function vProy(){const P=state.data.proy||[];if(!P.length)return empty(DS[3].file);
+ const pb=P.reduce((a,r)=>a+r.presupuesto,0),rl=P.reduce((a,r)=>a+r.real,0);const over=P.filter(r=>r.real>r.presupuesto);
+ return`<div class="kpis">${kpi(fmtE(pb),"Presupuesto total",null,null,1)}${kpi(fmtE(rl),"Real imputado",null,null,1)}${kpi(fmtP(pb?(rl-pb)/pb*100:0),"Desviación",(rl>pb?"▲ ":"▼ ")+fmtE(rl-pb),rl>pb?"down":"up")}${kpi(fmtN(over.length)+" / "+P.length,"Proyectos sobre presupuesto",null,over.length?"down":"up")}</div>
+ <div class="grid"><div class="card"><h3>Presupuesto vs real</h3><div class="lgd"><span><i style="background:#8b98ab"></i>Presupuesto</span><span><i style="background:#e8232a"></i>Real</span></div>${gbar(P.map(p=>p.proyecto.length>14?p.proyecto.slice(0,13)+"…":p.proyecto),[{name:"Presupuesto",c:"#8b98ab",vals:P.map(p=>p.presupuesto)},{name:"Real",c:"#e8232a",vals:P.map(p=>p.real)}])}</div>
+ <div class="card"><h3>Desviación por proyecto (real − presupuesto)</h3>${hbar(P.map(p=>({l:p.proyecto,v:p.real-p.presupuesto,c:p.real>p.presupuesto?"#e8232a":"#22c55e"})))}</div></div>
+ <div class="card"><h3>Detalle por proyecto</h3>${tbl([{t:"Proyecto"},{t:"Presupuesto",r:1},{t:"Real",r:1},{t:"Desviación",r:1},{t:"%",r:1},{t:"Estado"}],P.map(r=>{const d=r.real-r.presupuesto;const pc=r.presupuesto?d/r.presupuesto*100:0;return[r.proyecto,fmt2(r.presupuesto),fmt2(r.real),fmt2(d),fmtP(pc),pc>0?`<span class="badge b-a">Sobre</span>`:`<span class="badge b-b">Bajo</span>`]}))}</div>`}
+function vNom(){const N=(state.data.nom||[]).filter(r=>passF(r.mes));if(!N.length)return empty(DS[4].file);
+ const ks=[...N].sort((a,b)=>a.mes-b.mes);const last=ks[ks.length-1];const prev=ks[ks.length-2];
+ const coste=r=>r.bruto+r.ss;const dv=prev?(coste(last)-coste(prev))/coste(prev)*100:0;
+ return`<div class="kpis">${kpi(fmtE(coste(last)),"Coste total último mes",`<span class="${dv>0?"down":"up"}">${dv>0?"▲":"▼"} ${fmtP(Math.abs(dv))} vs anterior</span>`,null,1)}${kpi(fmtE(last.bruto),"Bruto")}${kpi(fmtE(last.ss),"SS empresa")}${kpi(fmtE(last.irpf),"IRPF retenido")}${kpi(fmtE(last.neto),"Neto pagado")}</div>
+ <div class="grid"><div class="card"><h3>Evolución del coste (bruto + SS empresa)</h3>${gbar(ks.map(r=>mlabel(mkey(r.mes))),[{name:"Coste",c:"#a78bfa",vals:ks.map(coste)}])}</div>
+ <div class="card"><h3>Bruto vs neto por mes</h3><div class="lgd"><span><i style="background:#a78bfa"></i>Bruto</span><span><i style="background:#38bdf8"></i>Neto</span></div>${gbar(ks.map(r=>mlabel(mkey(r.mes))),[{name:"Bruto",c:"#a78bfa",vals:ks.map(r=>r.bruto)},{name:"Neto",c:"#38bdf8",vals:ks.map(r=>r.neto)}])}</div></div>
+ <div class="card"><h3>Detalle mensual</h3>${tbl([{t:"Mes"},{t:"Bruto",r:1},{t:"SS empresa",r:1},{t:"IRPF",r:1},{t:"Neto",r:1},{t:"Coste total",r:1}],ks.map(r=>[mlabel(mkey(r.mes)),fmt2(r.bruto),fmt2(r.ss),fmt2(r.irpf),fmt2(r.neto),fmt2(coste(r))]))}</div>`}
+
+const VIEWS=[["resumen","Resumen"],["mayor","Mayor y movimientos"],["acre","Acreedores"],["deud","Deudores e impagos"],["proy","Proyectos"],["nom","Nóminas y SS"]];
+function render(){document.getElementById("nav").innerHTML=VIEWS.map(([id,n])=>`<button class="${id===state.view?"on":""}" onclick="go('${id}')">${n}${state.data[id]?" ●":""}</button>`).join("");
+ const dsSel=document.getElementById("dsSel");
+ dsSel.innerHTML=DS.map(d=>`<option value="${d.id}" ${d.id===(state.view==="resumen"?"mayor":state.view)?"selected":""}>${d.name}${state.data[d.id]?" ✓":""}</option>`).join("");
+ const fn={resumen:vResumen,mayor:vMayor,acre:()=>vPart("acre","Proveedor","proveedor","pagada",DS[1].file),deud:()=>vPart("deud","Cliente","cliente","cobrada",DS[2].file),proy:vProy,nom:vNom}[state.view];
+ document.getElementById("view").innerHTML=fn()}
+function go(id){state.view=id;location.hash=id;render()}
+{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h))state.view=h}
+
+["mayor","acre","deud","proy","nom"].forEach(id=>{const fn={mayor:ejMayor,acre:ejAcre,deud:ejDeud,proy:ejProy,nom:ejNom}[id];setDS(id,fn(),"datos de ejemplo")});
+
+window.go=go;window.closeModal=closeModal;window.loadExample=loadExample;window.clearDataset=clearDataset;window.clearFilters=clearFilters;
+})();
+
+/* ==================== TRANSACCIONES SII: BUSCADOR Y COPIAR ==================== */
+(function(){
+  const inp=document.getElementById("trxsiiSearch");
+  if(inp){
+    inp.addEventListener("input",()=>{
+      const q=inp.value.trim().toLowerCase();
+      document.querySelectorAll("#trxsiiTbl1 tbody tr, #trxsiiTbl2 tbody tr").forEach(tr=>{
+        tr.style.display=!q||tr.textContent.toLowerCase().includes(q)?"":"none";
+      });
+    });
+  }
+  document.getElementById("trxsii")?.addEventListener("click",e=>{
+    const b=e.target.closest(".trx-copy");
+    if(!b)return;
+    const code=b.dataset.cp;
+    (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>{
+      const prev=b.textContent;b.textContent="Copiado";setTimeout(()=>b.textContent=prev,1200);
+    },()=>{prompt("Copia la transacción SAP:",code)});
+  });
+})();
+
+</script>
+</body>
+</html>
